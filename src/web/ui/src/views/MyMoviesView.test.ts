@@ -112,7 +112,7 @@ describe('MyMoviesView', () => {
     await flushPromises()
     // The list is replaced by a skeleton while loading; the filter bar stays usable.
     const filterBar = wrapper.findComponent(MediaFilterBar)
-    const hydrated = filterBar.emitted('change')?.[0]?.[0] as { filters: Record<string, unknown> }
+    const hydrated = filterBar.emitted('change')?.[0]?.[0] as unknown as { filters: Record<string, unknown> }
     filterBar.vm.$emit('change', { source: 'interaction', filters: { ...hydrated.filters, search: 'alien' } })
     await flushPromises()
 

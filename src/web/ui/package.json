@@ -14,36 +14,36 @@
     "@atlaskit/pragmatic-drag-and-drop-auto-scroll": "^3.2.1",
     "@atlaskit/pragmatic-drag-and-drop-hitbox": "^3.0.0",
     "@js-temporal/polyfill": "^0.5.1",
-    "@lucide/vue": "^1.48.0",
-    "@vueuse/core": "^15.0.0",
-    "pinia": "^4.0.3",
-    "vue": "^3.5.43",
-    "vue-router": "^5.3.1",
+    "@lucide/vue": "^1.88.0",
+    "@vueuse/core": "^15.1.0",
+    "pinia": "^4.1.0",
+    "vue": "^3.5.47",
+    "vue-router": "^5.6.1",
     "workbox-window": "^7.4.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/node": "^26.6.6",
-    "@vitejs/plugin-vue": "^6.0.10",
-    "@vue/test-utils": "^2.5.1",
-    "autoprefixer": "^10.6.2",
+    "@types/node": "^26.6.11",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/test-utils": "^2.6.0",
+    "autoprefixer": "^10.7.1",
     "jiti": "^2.7.0",
-    "jsdom": "^31.0.0",
-    "postcss": "^8.5.32",
+    "jsdom": "^31.0.1",
+    "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
-    "vite": "^8.3.6",
+    "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.1.0",
-    "vue-tsc": "^3.3.14"
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.0"
   },
   "type": "module",
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "26.x",
+      "version": "26.14.0",
       "onFail": "download"
     }
   },
-  "packageManager": "pnpm@12.18.0+sha512.9d7882d5dc82147ecfc4e062aa34834e0ad0296710a1837a1115ae012127d36b7109e321ac1598a1dd0a65597681b1e99917e12ed0d749eae91187943363beb3"
+  "packageManager": "pnpm@12.26.0+sha512.5b4e5e08e703dcbc8bfe091e747d1cf70b3449d96da39137b050cb4904f3eaa4ce3cf9e45fb09a3290a64f03d8e8b370f95b90ef9a937fd00fb39f83348345a9"
 }

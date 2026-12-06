@@ -7,3 +7,7 @@ minimumReleaseAge: 1440
 # Fail resolution instead of writing a `minimumReleaseAgeExclude` exception.
 # Nothing in this repo may bypass the maturity window.
 minimumReleaseAgeStrict: true
+overrides:
+  glob@13: ^14.0.6
+  minimatch@10: ^11.0.1
+  glob@11: ^14.0.6
