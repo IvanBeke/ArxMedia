@@ -1,6 +1,10 @@
 <template>
-  <div ref="rootRef" class="relative w-full">
-    <div class="relative">
+  <div
+    ref="rootRef"
+    class="w-full md:relative"
+    :class="{ 'search-expanded': expanded }"
+  >
+    <div ref="fieldRef" class="relative w-full">
       <input
         ref="inputRef"
         :value="localQuery"
@@ -47,14 +51,14 @@
 
     <div
       v-if="showPanel"
-      class="absolute z-[140] mt-2 w-full overflow-hidden rounded-md border border-surface-200 bg-surface shadow-xl"
+      class="absolute inset-x-0 top-full z-[140] overflow-hidden border-y border-surface-200 bg-surface shadow-xl md:inset-x-auto md:mt-2 md:w-full md:rounded-md md:border-x"
     >
-      <div class="flex flex-wrap items-center gap-1 border-b border-surface-200 p-2">
+      <div class="grid grid-cols-5 gap-1 border-b border-surface-200 p-2 md:flex md:flex-wrap md:items-center">
         <button
           v-for="option in scopeOptions"
           :key="option.value"
           type="button"
-          class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors min-h-[44px] sm:min-h-0"
+          class="rounded-md px-1 py-1 text-center text-xs font-medium transition-colors md:px-2.5"
           :class="localScope === option.value ? 'bg-brand-500 text-white' : 'text-muted hover:bg-surface-100 hover:text-primary'"
           @mousedown.prevent
           @click="setScope(option.value)"
@@ -128,9 +132,12 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const rootRef = ref<HTMLElement | null>(null)
 const inputRef = ref<HTMLInputElement | null>(null)
+const fieldRef = ref<HTMLElement | null>(null)
 const localQuery = ref<string>(props.modelValue)
 const localScope = ref<SearchScope>(props.scope)
 const panelOpen = ref<boolean>(false)
+const expanded = ref<boolean>(false)
+let collapsedRect: { left: number; right: number } | null = null
 const loadingPreview = ref<boolean>(false)
 const previewItems = ref<SearchPreviewItem[]>([])
 let debounceTimer: ReturnType<typeof setTimeout> | undefined
@@ -162,15 +169,61 @@ watch(() => props.scope, (value) => {
 })
 
 onClickOutside(rootRef, () => {
-  panelOpen.value = false
+  closePanel()
 })
 
 function openPanel() {
   if (props.inlineScopeSelector) {
     return
   }
+  if (panelOpen.value) {
+    return
+  }
   panelOpen.value = true
   debouncedPreview()
+  if (!expanded.value) {
+    collapsedRect = measureField()
+    expanded.value = true
+    void nextTick(() => {
+      const animations = collapsedRect ? animateField(collapsedRect, 'normal') : []
+      void settle(animations).then(() => animations.forEach((animation) => animation.cancel()))
+    })
+  }
+}
+
+function closePanel() {
+  panelOpen.value = false
+  if (!expanded.value) {
+    return
+  }
+  const animations = collapsedRect ? animateField(collapsedRect, 'reverse') : []
+  void settle(animations).then(async () => {
+    if (!panelOpen.value) {
+      expanded.value = false
+      await nextTick()
+    }
+    animations.forEach((animation) => animation.cancel())
+  })
+}
+
+function settle(animations: Animation[]) {
+  return Promise.all(animations.map((animation) => animation.finished)).catch(() => undefined)
+}
+
+function measureField() {
+  if (!rootRef.value) return null
+  const rect = rootRef.value.getBoundingClientRect()
+  return { left: rect.left, right: document.documentElement.clientWidth - rect.right }
+}
+
+function animateField({ left, right }: { left: number; right: number }, direction: PlaybackDirection) {
+  if (!window.matchMedia('(max-width: 767px) and (prefers-reduced-motion: no-preference)').matches) return []
+  const options = { duration: 200, easing: 'ease-out', direction, fill: 'forwards' as const }
+  const field = fieldRef.value?.animate(
+    [{ marginLeft: `${left - 16}px`, marginRight: `${right - 16}px` }, { marginLeft: '0px', marginRight: '0px' }],
+    options,
+  )
+  return field ? [field] : []
 }
 
 function onInput(event: Event) {
@@ -215,13 +268,13 @@ function submitSearch() {
     query: localQuery.value.trim(),
     scope: localScope.value,
   })
-  panelOpen.value = false
+  closePanel()
 }
 
 function selectPreview(item: SearchPreviewItem) {
   resetQuery()
   emit('select-preview', item)
-  panelOpen.value = false
+  closePanel()
 }
 
 defineExpose({ selectPreview })
@@ -321,3 +374,18 @@ async function loadPreview() {
   }
 }
 </script>
+
+<style scoped>
+@media (max-width: 767px) {
+  .search-expanded {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 141;
+    display: flex;
+    align-items: center;
+    height: 3.5rem;
+    padding-inline: 1rem;
+    background: var(--bg-surface);
+  }
+}
+</style>
