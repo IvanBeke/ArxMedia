@@ -23,6 +23,21 @@ class EpisodeTests:
         response = auth_client.post('/api/tracking/episodes/mark/', data)
         assert response.status_code == 201
 
+    @pytest.mark.parametrize(('show_status', 'expected'), [('Ended', True), ('Returning Series', False)])
+    def test_mark_last_episode_reports_show_completed(self, user, auth_client, tmdb_noop, show_status, expected):
+        show = TVShow.objects.create(tmdb_id=9300, name='Finale Show', status=show_status)
+        season = Season.objects.create(show=show, tmdb_id=93001, season_number=1, name='Season 1')
+        Episode.objects.create(season=season, tmdb_id=930011, episode_number=1, name='Ep 1', air_date='2024-01-01')
+        Episode.objects.create(season=season, tmdb_id=930012, episode_number=2, name='Ep 2', air_date='2024-01-02')
+
+        first = auth_client.post('/api/tracking/episodes/mark/', {'tmdb_id': 9300, 'season_number': 1, 'episode_number': 1})
+        last = auth_client.post('/api/tracking/episodes/mark/', {'tmdb_id': 9300, 'season_number': 1, 'episode_number': 2})
+        repeat = auth_client.post('/api/tracking/episodes/mark/', {'tmdb_id': 9300, 'season_number': 1, 'episode_number': 2})
+
+        assert first.data['show_completed'] is False
+        assert last.data['show_completed'] is expected
+        assert repeat.data['show_completed'] is False
+
     def test_unmark_episode_watched(self, user, auth_client, user2, tmdb_noop):
         WatchEntry.objects.create(
             user=user, media_type='episode', tmdb_id=123,

@@ -35,7 +35,7 @@ describe('useEpisodeWatchActions', () => {
   })
 
   it('treats an unknown watch date from the backend as a successful mark', async () => {
-    trackingAPI.markEpisodeWatched.mockResolvedValueOnce({ id: 1, created: true, watched_at: null })
+    trackingAPI.markEpisodeWatched.mockResolvedValueOnce({ id: 1, created: true, watched_at: null, show_completed: false })
     const { markFromOption } = useEpisodeWatchActions()
 
     await expect(markFromOption('unknown', TARGET)).resolves.toEqual({ watchedAt: null })

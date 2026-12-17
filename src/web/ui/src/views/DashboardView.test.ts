@@ -7,16 +7,18 @@ import FutureEpisodeCard from '@/components/FutureEpisodeCard.vue'
 import { useAuthStore } from '@/stores/auth'
 import type { User } from '@/types/api'
 
-const { getActivity, getUpNext, getUpcoming, getJellyfinEpisodeLinks, markEpisodeWatched } = vi.hoisted(() => ({
+const { getActivity, getUpNext, getUpcoming, getJellyfinEpisodeLinks, markEpisodeWatched, getRatings, rate } = vi.hoisted(() => ({
   getActivity: vi.fn(),
   getUpNext: vi.fn(),
   getUpcoming: vi.fn(),
   getJellyfinEpisodeLinks: vi.fn(),
   markEpisodeWatched: vi.fn(),
+  getRatings: vi.fn(),
+  rate: vi.fn(),
 }))
 
 vi.mock('@/api', () => ({
-  trackingAPI: { getActivity, getUpNext, getUpcoming, deleteHistory: vi.fn(), markEpisodeWatched },
+  trackingAPI: { getActivity, getUpNext, getUpcoming, deleteHistory: vi.fn(), markEpisodeWatched, getRatings, rate },
   integrationsAPI: { getJellyfinEpisodeLinks },
 }))
 
@@ -91,6 +93,41 @@ describe('DashboardView', () => {
 
     expect(getActivity).toHaveBeenCalledTimes(2)
     expect(wrapper.text()).not.toContain('Recent activity is unavailable')
+  })
+
+  describe('rating prompt on finishing a show', () => {
+    beforeEach(() => {
+      getUpNext.mockResolvedValue([upNextItem(1)])
+      getRatings.mockResolvedValue({ results: [] })
+      rate.mockResolvedValue({})
+    })
+
+    it('asks for a rating when the last episode completes the show', async () => {
+      markEpisodeWatched.mockResolvedValue({ show_completed: true })
+      const wrapper = await mountView()
+
+      wrapper.findComponent(FutureEpisodeCard).vm.$emit('watch')
+      await flushPromises()
+
+      expect(wrapper.get('dialog').attributes('open')).toBeDefined()
+      expect(wrapper.get('dialog').text()).toContain('You finished Show 1!')
+
+      await wrapper.findAll('dialog [role="radio"]')[6]!.trigger('click')
+      await flushPromises()
+
+      expect(rate).toHaveBeenCalledWith({ media_type: 'tv', tmdb_id: 1, score: 7 })
+      expect(wrapper.text()).toContain('Rated 7/10!')
+    })
+
+    it('does not ask while the show is still in progress', async () => {
+      markEpisodeWatched.mockResolvedValue({ show_completed: false })
+      const wrapper = await mountView()
+
+      wrapper.findComponent(FutureEpisodeCard).vm.$emit('watch')
+      await flushPromises()
+
+      expect(wrapper.get('dialog').attributes('open')).toBeUndefined()
+    })
   })
 
   describe('Jellyfin links on Up Next', () => {

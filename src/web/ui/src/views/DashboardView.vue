@@ -114,6 +114,9 @@
         <RouterLink to="/search" class="btn-primary text-sm">{{ t('dashboard_discover') }}</RouterLink>
       </div>
     </div>
+
+    <RateShowDialog ref="rateShowDialog" @rated="(score) => showSuccess(t('rating_rated_score', { score }))" />
+    <FlashToast :messages="[{ text: successMsg, kind: 'success' }]" />
   </div>
 </template>
 
@@ -122,7 +125,9 @@ import { ref, onMounted } from 'vue'
 import { trackingAPI } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import HistoryMediaCard from '@/components/HistoryMediaCard.vue'
+import FlashToast from '@/components/FlashToast.vue'
 import LoadError from '@/components/LoadError.vue'
+import RateShowDialog from '@/components/RateShowDialog.vue'
 import FutureEpisodeCard from '@/components/FutureEpisodeCard.vue'
 import { useFlashMessages } from '@/composables/useFlashMessages'
 import { useJellyfinUpNextLinks } from '@/composables/useJellyfinUpNextLinks'
@@ -147,7 +152,8 @@ const loadingUpcoming = ref(true)
 const activityError = ref(false)
 const upNextError = ref(false)
 const upcomingError = ref(false)
-const { errorMsg: actionError, showError: showActionError } = useFlashMessages()
+const { successMsg, errorMsg: actionError, showSuccess, showError: showActionError } = useFlashMessages()
+const rateShowDialog = ref<InstanceType<typeof RateShowDialog> | null>(null)
 const markingId = ref<number | null>(null)
 const { urls: jellyfinUrls, load: loadJellyfinLinks } = useJellyfinUpNextLinks()
 
@@ -179,11 +185,12 @@ async function markNextEpisodeWatched(item: UpNextItem) {
   if (!item.next_episode || markingId.value) return
   markingId.value = item.tmdb_id
   try {
-    await trackingAPI.markEpisodeWatched({
+    const { show_completed } = await trackingAPI.markEpisodeWatched({
       tmdb_id: item.tmdb_id,
       season_number: item.next_episode.season_number,
       episode_number: item.next_episode.episode_number
     })
+    if (show_completed) void rateShowDialog.value?.open({ tmdbId: item.tmdb_id, showName: item.show_name })
     await refreshTrackingLists()
   } catch (error: unknown) {
     showActionError(getApiErrorMessage(error, t('error_mark_episode')))

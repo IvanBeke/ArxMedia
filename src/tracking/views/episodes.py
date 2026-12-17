@@ -5,8 +5,8 @@ from rest_framework import permissions, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
-from ..choices import WatchEntryMediaType
-from ..models import WatchEntry
+from ..choices import TvShowStatus, WatchEntryMediaType
+from ..models import UserMediaStatus, WatchEntry
 from ..signals import suppress_watch_entry_delete_signals
 from ..status_sync import refresh_show_status
 from ..watched_at import resolve_watched_at, wants_release_date
@@ -72,7 +72,14 @@ def mark_episode_watched(request):
         entry.watched_at = watched_at
         entry.save(update_fields=['watched_at'])
 
-    return Response({'id': entry.id, 'created': created, 'watched_at': entry.watched_at}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+    show_completed = created and UserMediaStatus.objects.shows().filter(
+        user=request.user, tmdb_id=tmdb_id, status=TvShowStatus.WATCHED,
+    ).exists()
+
+    return Response(
+        {'id': entry.id, 'created': created, 'watched_at': entry.watched_at, 'show_completed': show_completed},
+        status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+    )
 
 
 @api_view(['POST'])

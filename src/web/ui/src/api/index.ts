@@ -208,7 +208,7 @@ export const trackingAPI = {
       && (!data.season_number || item.season_number == data.season_number) && (!data.episode_number || item.episode_number == data.episode_number))
     return entry ? api.delete<void>('/tracking/history/' + entry.id + '/') : undefined
   },
-  markEpisodeWatched: (data: EpisodeWatchPayload) => api.post<{ id: number; created: boolean; watched_at: string | null }>('/tracking/episodes/mark/', data),
+  markEpisodeWatched: (data: EpisodeWatchPayload) => api.post<{ id: number; created: boolean; watched_at: string | null; show_completed: boolean }>('/tracking/episodes/mark/', data),
   unmarkEpisodeWatched: (data: EpisodeWatchPayload) => api.post<{ deleted: boolean }>('/tracking/episodes/unmark/', data),
   markSeasonWatched: (data: SeasonWatchPayload) => api.post<{ marked: number; episodes: WatchEntry[] }>('/tracking/seasons/mark/', data),
   unmarkSeasonWatched: (data: Omit<SeasonWatchPayload, 'watched_at' | 'use_release_date'>) =>
