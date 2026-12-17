@@ -25,26 +25,29 @@
           :key="item.tmdb_id"
           class="flex-shrink-0 w-[165px] md:w-[173px] xl:w-[189px]"
         >
-          <FutureEpisodeCard
-            :show-title="item.show_name"
-            :episode-title="item.next_episode?.name || ''"
-            :episode-type="item.next_episode?.episode_type || ''"
-            :season-number="item.next_episode?.season_number || 0"
-            :episode-number="item.next_episode?.episode_number || 0"
-            :poster-url="item.poster_url"
-            :poster-link-to="getEpisodeLink(item.tmdb_id, item.next_episode?.season_number, item.next_episode?.episode_number)"
-            :title-link-to="getShowLink(item.tmdb_id)"
-            :show-new-badge="item.is_new"
-            :show-watch-action="true"
-            :watch-loading="markingId === item.tmdb_id"
-            :jellyfin-url="jellyfinUrls[item.tmdb_id]"
-            :progress-percent="item.progress_percent"
-            :episode-duration-minutes="item.next_episode?.runtime"
-            :episodes-left="item.episodes_left"
-            :runtime-left-minutes="item.runtime_left_minutes"
-            :runtime-left-has-unknown="item.runtime_left_has_unknown"
-            @watch="markNextEpisodeWatched(item)"
-          />
+          <Transition name="swap" mode="out-in">
+            <FutureEpisodeCard
+              :key="`${item.next_episode?.season_number}-${item.next_episode?.episode_number}`"
+              :show-title="item.show_name"
+              :episode-title="item.next_episode?.name || ''"
+              :episode-type="item.next_episode?.episode_type || ''"
+              :season-number="item.next_episode?.season_number || 0"
+              :episode-number="item.next_episode?.episode_number || 0"
+              :poster-url="item.poster_url"
+              :poster-link-to="getEpisodeLink(item.tmdb_id, item.next_episode?.season_number, item.next_episode?.episode_number)"
+              :title-link-to="getShowLink(item.tmdb_id)"
+              :show-new-badge="item.is_new"
+              :show-watch-action="true"
+              :watch-loading="markingId === item.tmdb_id"
+              :jellyfin-url="jellyfinUrls[item.tmdb_id]"
+              :progress-percent="item.progress_percent"
+              :episode-duration-minutes="item.next_episode?.runtime"
+              :episodes-left="item.episodes_left"
+              :runtime-left-minutes="item.runtime_left_minutes"
+              :runtime-left-has-unknown="item.runtime_left_has_unknown"
+              @watch="markNextEpisodeWatched(item)"
+            />
+          </Transition>
         </div>
       </TransitionGroup>
       <div v-else class="card p-6 text-center">
@@ -245,6 +248,18 @@ onMounted(loadDashboard)
   }
   .row-leave-active {
     position: absolute;
+  }
+  .swap-enter-active,
+  .swap-leave-active {
+    transition: transform 0.18s ease, opacity 0.18s ease;
+  }
+  .swap-leave-to {
+    opacity: 0;
+    transform: translateX(-1rem);
+  }
+  .swap-enter-from {
+    opacity: 0;
+    transform: translateX(1rem);
   }
 }
 </style>

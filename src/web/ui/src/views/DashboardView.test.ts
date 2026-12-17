@@ -144,6 +144,19 @@ describe('DashboardView', () => {
     expect(shows()).toEqual(['Show 2', 'Show 1'])
   })
 
+  it('replaces the card in place when the next episode of a show changes', async () => {
+    getUpNext.mockResolvedValue([upNextItem(1, 1, 2), upNextItem(2)])
+    markEpisodeWatched.mockResolvedValue({ show_completed: false })
+    const wrapper = await mountView()
+
+    getUpNext.mockResolvedValue([upNextItem(1, 1, 3), upNextItem(2)])
+    wrapper.findAllComponents(FutureEpisodeCard)[0]!.vm.$emit('watch')
+    await flushPromises()
+
+    expect(wrapper.findAllComponents(FutureEpisodeCard).map((card) => [card.props('showTitle'), card.props('episodeNumber')]))
+      .toEqual([['Show 1', 3], ['Show 2', 2]])
+  })
+
   describe('Jellyfin links on Up Next', () => {
     beforeEach(() => {
       getUpNext.mockResolvedValue([upNextItem(1), upNextItem(2)])
