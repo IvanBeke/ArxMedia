@@ -22,6 +22,7 @@ const file = new File(['x'], 'me.png', { type: 'image/png' })
 function mountDialog(props: { saving?: boolean; error?: string } = {}) {
   const wrapper = mount(AvatarCropDialog, { props: { saving: false, error: '', ...props }, attachTo: document.body })
   const viewport = wrapper.get('[role="group"]')
+  Object.assign(viewport.element, { setPointerCapture: vi.fn(), releasePointerCapture: vi.fn() })
   vi.spyOn(viewport.element, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 200, height: 200, right: 200, bottom: 200, x: 0, y: 0, toJSON: () => ({}) })
   return { wrapper, viewport }
 }
