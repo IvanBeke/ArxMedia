@@ -35,4 +35,11 @@ urlpatterns = [
     path('data/jobs/<int:pk>/confirm/', views.DataJobConfirmView.as_view(), name='data_job_confirm'),
     path('data/jobs/<int:pk>/cancel/', views.DataJobCancelView.as_view(), name='data_job_cancel'),
     path('data/jobs/<int:pk>/file/', views.DataJobFileView.as_view(), name='data_job_file'),
+    path('wetrakr/status/', views.WetrakrStatusView.as_view(), name='wetrakr_status'),
+    path('wetrakr/authorize/', views.WetrakrAuthorizeView.as_view(), name='wetrakr_authorize'),
+    path('wetrakr/callback/', views.WetrakrCallbackView.as_view(), name='wetrakr_callback'),
+    path('wetrakr/confirm/', views.WetrakrConfirmView.as_view(), name='wetrakr_confirm'),
+    path('wetrakr/sync/', views.WetrakrSyncView.as_view(), name='wetrakr_sync'),
+    path('wetrakr/settings/', views.WetrakrSettingsView.as_view(), name='wetrakr_settings'),
+    path('wetrakr/connection/', views.WetrakrConnectionView.as_view(), name='wetrakr_connection'),
 ]

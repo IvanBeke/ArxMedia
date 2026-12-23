@@ -7,6 +7,7 @@ from ..import_errors import ImportDomainError, ImportErrorCode
 from .providers.arxmedia import analyze_arxmedia_zip, parse_arxmedia_zip
 from .providers.trakt import analyze_trakt_zip, parse_trakt_zip
 from .providers.wetrakr import analyze_wetrakr_zip, parse_wetrakr_zip
+from .providers.wetrakr_api import analyze_wetrakr_api_snapshot, parse_wetrakr_api_snapshot
 from .providers.yamtrack import analyze_yamtrack_csv, parse_yamtrack_csv
 
 
@@ -22,23 +23,33 @@ class ImportProviderFunctions:
         return self.parse_fn(content)
 
 
-_PROVIDERS: dict[str, ImportProviderFunctions] = {
-    'arxmedia': ImportProviderFunctions(analyze_arxmedia_zip, parse_arxmedia_zip),
-    'trakt': ImportProviderFunctions(analyze_trakt_zip, parse_trakt_zip),
-    'wetrakr': ImportProviderFunctions(analyze_wetrakr_zip, parse_wetrakr_zip),
-    'yamtrack': ImportProviderFunctions(analyze_yamtrack_csv, parse_yamtrack_csv),
+# Per source, one provider per data format.
+_PROVIDERS: dict[str, dict[str, ImportProviderFunctions]] = {
+    'arxmedia': {'zip': ImportProviderFunctions(analyze_arxmedia_zip, parse_arxmedia_zip)},
+    'trakt': {'zip': ImportProviderFunctions(analyze_trakt_zip, parse_trakt_zip)},
+    'wetrakr': {
+        'zip': ImportProviderFunctions(analyze_wetrakr_zip, parse_wetrakr_zip),
+        'json': ImportProviderFunctions(analyze_wetrakr_api_snapshot, parse_wetrakr_api_snapshot),
+    },
+    'yamtrack': {'csv': ImportProviderFunctions(analyze_yamtrack_csv, parse_yamtrack_csv)},
 }
 
 
-def get_import_provider(source: str) -> ImportProviderFunctions:
-    provider = _PROVIDERS.get(source)
-    if provider is None:
+def get_import_provider(source: str, data_format: str) -> ImportProviderFunctions:
+    providers = _PROVIDERS.get(source)
+    if not providers:
         raise ImportDomainError(
             code=ImportErrorCode.IMPORT_SOURCE_UNSUPPORTED,
             message=_('Unsupported import source: %(source)s') % {'source': source},
         )
-    return provider
+    if data_format not in providers:
+        raise ImportDomainError(
+            code=ImportErrorCode.IMPORT_SOURCE_FORMAT_MISMATCH,
+            message=_('format must be %(expected)s for source=%(source)s.')
+            % {'expected': ' or '.join(providers), 'source': source},
+        )
+    return providers[data_format]
 
 
-def get_import_parser(source: str):
-    return get_import_provider(source).parse_fn
+def get_import_parser(source: str, data_format: str):
+    return get_import_provider(source, data_format).parse_fn

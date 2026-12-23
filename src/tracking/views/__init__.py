@@ -44,6 +44,15 @@ from .watchlist import (
     WatchlistListCreateView,
     drop_media,
 )
+from .wetrakr import (
+    WetrakrAuthorizeView,
+    WetrakrCallbackView,
+    WetrakrConfirmView,
+    WetrakrConnectionView,
+    WetrakrSettingsView,
+    WetrakrStatusView,
+    WetrakrSyncView,
+)
 
 __all__ = [
     'CustomListDetailView',
@@ -64,6 +73,13 @@ __all__ = [
     'WatchEntryListCreateView',
     'WatchlistDetailView',
     'WatchlistListCreateView',
+    'WetrakrAuthorizeView',
+    'WetrakrCallbackView',
+    'WetrakrConfirmView',
+    'WetrakrConnectionView',
+    'WetrakrSettingsView',
+    'WetrakrStatusView',
+    'WetrakrSyncView',
     'drop_media',
     'mark_episode_watched',
     'mark_season_watched',

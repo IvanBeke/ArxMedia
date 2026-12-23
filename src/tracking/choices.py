@@ -35,7 +35,7 @@ class ListPrivacy(models.TextChoices):
 class DataTransferSource(models.TextChoices):
     ARXMEDIA = 'arxmedia', 'ArxMedia'
     TRAKT = 'trakt', 'Trakt'
-    WETRAKR = 'wetrakr', 'WeTrackr'
+    WETRAKR = 'wetrakr', 'WeTrakr'
     YAMTRACK = 'yamtrack', 'Yamtrack'
 
 
@@ -57,6 +57,11 @@ class DataTransferStatus(models.TextChoices):
     DONE = 'done', 'Done'
     FAILED = 'failed', 'Failed'
     CANCELLED = 'cancelled', 'Cancelled'
+
+
+class ApiImportFrequency(models.TextChoices):
+    ONCE = 'once', 'Once'
+    DAILY = 'daily', 'Daily'
 
 
 class DataImportMode(models.TextChoices):

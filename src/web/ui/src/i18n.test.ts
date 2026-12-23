@@ -4,6 +4,7 @@ import { messages } from '@/i18n'
 // Same text in both languages (loanwords, abbreviations, templates), so identical values are expected.
 const SAME_IN_BOTH_LANGUAGES = new Set([
   'avatar_zoom',
+  'wetrakr_source_api',
   'sonarr_series_type_anime',
   'filter_bar_direction_asc',
   'filter_bar_direction_desc',

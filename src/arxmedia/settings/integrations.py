@@ -26,6 +26,12 @@ JELLYFIN_API_KEY = os.environ.get('JELLYFIN_API_KEY', '').strip()
 JELLYFIN_PUBLIC_URL = os.environ.get('JELLYFIN_PUBLIC_URL', '').strip().rstrip('/') or JELLYFIN_URL
 JELLYFIN_VERIFY_SSL = os.environ.get('JELLYFIN_VERIFY_SSL', 'True').strip().lower() not in ('false', '0', 'no')
 
+WETRAKR_CLIENT_ID = os.environ.get('WETRAKR_CLIENT_ID', '').strip()
+WETRAKR_CLIENT_SECRET = os.environ.get('WETRAKR_CLIENT_SECRET', '').strip()
+WETRAKR_API_URL = 'https://api.wetrakr.com'
+WETRAKR_REDIRECT_URI = os.environ.get('WETRAKR_REDIRECT_URI', '').strip()
+WETRAKR_API_TIMEOUT = 30.0
+
 DJANGO_VITE = {
     'default': {
         'dev_mode': os.environ.get('DJANGO_VITE_DEV_MODE', 'False') == 'True',

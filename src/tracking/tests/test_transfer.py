@@ -770,7 +770,7 @@ class DataImportExportTests:
         movie_entry = next(record for record in parsed.watch_entries() if record.tmdb_id == 700)
         assert movie_entry.watched_at.isoformat() == '2025-02-03T04:05:06+00:00'
         assert {(record.tmdb_id, record.status) for record in parsed.statuses()} == {(702, 'watched'), (703, 'watching'), (704, 'dropped'), (705, 'plan_to_watch'), (706, 'plan_to_watch')}
-        favorites = next(record for record in parsed.lists if record.name == 'Favorites (WeTrackr)')
+        favorites = next(record for record in parsed.lists if record.name == 'Favorites (WeTrakr)')
         assert favorites.privacy == 'private'
         assert favorites.items[0].tmdb_id == 708
         top = next(record for record in parsed.lists if record.name == 'Top')
@@ -1016,7 +1016,7 @@ class DataImportExportTests:
             status='dropped',
         ).exists()
         assert Rating.objects.filter(user=user, media_type='movie', tmdb_id=100, score=8).exists()
-        favorites = CustomList.objects.get(user=user, name='Favorites (WeTrackr)')
+        favorites = CustomList.objects.get(user=user, name='Favorites (WeTrakr)')
         assert favorites.privacy == 'private'
         assert ListItem.objects.filter(custom_list=favorites, media_type='tv', tmdb_id=300).exists()
         existing_favorites.refresh_from_db()

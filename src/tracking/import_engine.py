@@ -313,14 +313,27 @@ def _apply_status_row(user, media_type: str, tmdb_id: int, payload: dict, progre
     return 1
 
 
+def _has_episode_history(user, tmdb_id: int) -> bool:
+    """Specials do not count, matching refresh_show_status."""
+    return WatchEntry.objects.filter(
+        user=user, media_type=WatchEntryMediaType.EPISODE, tmdb_id=tmdb_id, season_number__gt=0,
+    ).exists()
+
+
 def _upsert_status(user, media_type: str, tmdb_id: int, records: list[StatusRecord], import_mode: str) -> int:
     if not records:
         return 0
 
     # Sorted input means the newest explicit status arrives last and wins.
     record = records[-1]
+    # With watched episodes, reconciliation derives the show from them; only dropped is kept from the import.
+    derived = media_type == MediaType.TV and _has_episode_history(user, tmdb_id)
+    if derived and record.status != TvShowStatus.DROPPED:
+        return 0
     effective_at = record.status_at or timezone.now()
     payload = _status_write_payload(record.status, media_type, effective_at)
+    if derived:
+        del payload['last_watched_at']
     return _apply_status_row(user, media_type, tmdb_id, payload, record.progress or 0, import_mode)
 
 
@@ -628,7 +641,11 @@ def _delete_stale_ratings(user, parsed: ParsedImport) -> int:
 
 def _delete_stale_lists(user, parsed: ParsedImport) -> int:
     imported_names = {record.name for record in parsed.lists}
-    stale_lists = list(CustomList.objects.filter(user=user).exclude(name__in=imported_names))
+    stale_lists = [
+        custom_list
+        for custom_list in CustomList.objects.filter(user=user).exclude(name__in=imported_names)
+        if custom_list.name.casefold() not in parsed.preserved_list_names
+    ]
     for custom_list in stale_lists:
         custom_list.delete()
     return len(stale_lists)

@@ -15,6 +15,12 @@ class ImportErrorCode:
     IMPORT_CANCEL_NOT_ALLOWED = 'IMPORT_CANCEL_NOT_ALLOWED'
 
 
+class WetrakrErrorCode:
+    WETRAKR_NOT_CONFIGURED = 'WETRAKR_NOT_CONFIGURED'
+    WETRAKR_NOT_CONNECTED = 'WETRAKR_NOT_CONNECTED'
+    WETRAKR_SYNC_BUSY = 'WETRAKR_SYNC_BUSY'
+
+
 @dataclass
 class ImportDomainError(Exception):
     code: str

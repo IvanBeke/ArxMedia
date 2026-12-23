@@ -6,17 +6,20 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from rest_framework import serializers
 
-from .choices import MediaType, WatchEntryMediaType
+from .choices import ApiImportFrequency, DataImportMode, MediaType, WatchEntryMediaType
 from .models import (
     CustomList,
     DataTransferJob,
     ListCollaborator,
     ListItem,
     Rating,
+    RecurrentImport,
     Review,
     UserMediaStatus,
     WatchEntry,
+    WetrakrConnection,
 )
+from .wetrakr_sync import wetrakr_schedules
 
 
 class MediaCardSerializer(serializers.ModelSerializer):
@@ -342,3 +345,54 @@ class DataTransferJobSerializer(serializers.ModelSerializer):
         url = reverse('data_job_file', kwargs={'pk': obj.pk})
         request = self.context.get('request')
         return request.build_absolute_uri(url) if request else url
+
+
+class WetrakrConfirmSerializer(serializers.Serializer):
+    frequency = serializers.ChoiceField(choices=ApiImportFrequency.choices)
+    run_at = serializers.TimeField(required=False)
+    import_mode = serializers.ChoiceField(choices=DataImportMode.choices)
+
+    def validate(self, attrs):
+        if attrs['frequency'] != ApiImportFrequency.ONCE and 'run_at' not in attrs:
+            raise serializers.ValidationError({'run_at': _('run_at is required for recurring imports.')})
+        return attrs
+
+
+class WetrakrSyncSerializer(serializers.Serializer):
+    import_mode = serializers.ChoiceField(choices=DataImportMode.choices)
+
+
+class WetrakrScheduleSerializer(serializers.Serializer):
+    id = serializers.IntegerField(required=False)
+    run_at = serializers.TimeField()
+    import_mode = serializers.ChoiceField(choices=DataImportMode.choices)
+
+
+class WetrakrSettingsSerializer(serializers.Serializer):
+    schedules = WetrakrScheduleSerializer(many=True, allow_empty=False)
+
+    def validate_schedules(self, schedules):
+        if len({schedule['run_at'] for schedule in schedules}) != len(schedules):
+            raise serializers.ValidationError(_('Each scheduled import needs a different time.'))
+        return schedules
+
+
+class RecurrentImportSerializer(serializers.ModelSerializer):
+    run_at = serializers.TimeField(format='%H:%M')
+
+    class Meta:
+        model = RecurrentImport
+        fields = ['id', 'run_at', 'import_mode', 'next_run_at', 'last_run_at', 'last_error']
+        read_only_fields = fields
+
+
+class WetrakrConnectionSerializer(serializers.ModelSerializer):
+    schedules = serializers.SerializerMethodField()
+
+    class Meta:
+        model = WetrakrConnection
+        fields = ['pending', 'needs_reconnect', 'schedules']
+        read_only_fields = ['pending', 'needs_reconnect']
+
+    def get_schedules(self, connection):
+        return RecurrentImportSerializer(wetrakr_schedules(connection.user_id).order_by('run_at'), many=True).data

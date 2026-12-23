@@ -6,11 +6,25 @@ This document describes the import architecture used by tracking data imports.
 
 - `arxmedia` (`zip`)
 - `trakt` (`zip`)
-- `wetrakr` (`zip`)
+- `wetrakr` (`zip`, `json` API snapshot; `json` is internal and rejected by the upload endpoint)
 - `yamtrack` (`csv`)
 
 Source and format compatibility is defined in `src/tracking/import_config.py` via
 `IMPORT_SOURCE_FORMATS`.
+
+## WeTrakr API sync
+
+- Source dropdown on the WeTrakr card: ZIP file or API. API needs `WETRAKR_CLIENT_ID` (see `.env.example`).
+- Connect uses OAuth redirect with PKCE: `POST /api/tracking/wetrakr/authorize/` then the callback at `/api/tracking/wetrakr/callback/` (register this URL with WeTrakr).
+- The callback only stores the tokens in a `pending` connection and redirects to `/data?wetrakr=configure`. The page opens an options modal (frequency Once or Daily, time, import mode). Nothing is fetched before the user confirms with `POST /api/tracking/wetrakr/confirm/`; cancelling (`DELETE .../connection/`) revokes the token. The beat tick also revokes pending connections left unconfirmed for an hour.
+- Data is fetched into a JSON snapshot (`data_format=json`) and sent through the normal prepare, confirm and apply stages. API runs have no preview and auto-confirm with the chosen import mode.
+- **Once**: one full import; the connection is deleted on confirm and the token is revoked after the fetch.
+- **Daily**: a `WetrakrConnection` holds the account link, and each daily time is a `RecurrentImport` row (`source`, time, mode, run state). Settings can add, edit and remove times (at least one, no duplicates). Beat task `tracking.dispatch_wetrakr_imports` (every 5 minutes) queues due runs in server time; a run is skipped while another WeTrakr import is active.
+- **Sync now**: `POST .../sync/` with an import mode runs a full import immediately. It leaves the scheduled times' progress untouched, shares the `data_import` rate limit and answers `WETRAKR_SYNC_BUSY` while another WeTrakr import is active.
+- **Full vs incremental**: `mirror_imported_set` always reads everything, with no `last_activities` check. Other modes read everything on each time's first run; after that `/sync/last_activities` decides which groups (tracking, ratings, favorites, lists) moved and only those are read with `from_date`, except favorites, which are read whole because their order is the row position. A run that reaches WeTrakr always creates a job, even when nothing moved. Lists locked on WeTrakr are not imported, and mirroring keeps their local copy.
+- Stamps are committed only when the job finishes `done`; failed or cancelled jobs retry the same window.
+- Imported lists are always private. Rows WeTrakr marks as `removed` are skipped, so removals on WeTrakr are applied only in mirror mode.
+- Errors: `WETRAKR_NOT_CONFIGURED` (503) and `WETRAKR_SYNC_BUSY` (409). A rejected refresh token marks the connection as needing reconnect.
 
 ## Limits
 

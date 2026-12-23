@@ -12,7 +12,7 @@ MAX_IMPORT_ARCHIVE_UNCOMPRESSED_BYTES = 250 * 1024 * 1024
 IMPORT_SOURCE_FORMATS: dict[str, tuple[str, ...]] = {
     DataTransferSource.ARXMEDIA: (DataTransferFormat.ZIP,),
     DataTransferSource.TRAKT: (DataTransferFormat.ZIP,),
-    DataTransferSource.WETRAKR: (DataTransferFormat.ZIP,),
+    DataTransferSource.WETRAKR: (DataTransferFormat.ZIP, DataTransferFormat.JSON),
     DataTransferSource.YAMTRACK: (DataTransferFormat.CSV,),
 }
 

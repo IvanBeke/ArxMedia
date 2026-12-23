@@ -55,7 +55,7 @@ def _ensure_processing(job: DataTransferJob) -> None:
 
 def _load_parsed(job):
     content = job.input_file.read() if job.input_file else b''
-    return get_import_parser(job.source)(content)
+    return get_import_parser(job.source, job.data_format)(content)
 
 
 def _error_message(exc: Exception) -> str:

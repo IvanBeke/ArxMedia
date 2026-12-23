@@ -116,6 +116,7 @@ def _resolved_parsed(parsed, records, warnings, invalid_count, resolved_count, u
         report=report,
         prefetch_only_ids=parsed.prefetch_only_ids,
         lists=parsed.lists,
+        preserved_list_names=parsed.preserved_list_names,
     )
 
 

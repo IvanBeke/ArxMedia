@@ -113,6 +113,25 @@ export type DataTransferJobType = 'import' | 'export'
 export type DataTransferSource = 'arxmedia' | 'trakt' | 'wetrakr' | 'yamtrack'
 export type DataTransferFormat = 'json' | 'csv' | 'zip'
 export type DataImportMode = 'new_items' | 'update_existing' | 'mirror_imported_set'
+export type ApiImportFrequency = 'once' | 'daily'
+export interface ScheduledImport { id?: number; run_at: string; import_mode: DataImportMode }
+export interface RecurrentImport extends ScheduledImport {
+  id: number
+  next_run_at: string | null
+  last_run_at: string | null
+  last_error: string
+}
+export interface WetrakrConnection {
+  pending: boolean
+  needs_reconnect: boolean
+  schedules: RecurrentImport[]
+}
+export interface ApiImportSettings { frequency: ApiImportFrequency; run_at: string; import_mode: DataImportMode }
+export interface ApiImportForm { frequency: ApiImportFrequency; schedules: ScheduledImport[] }
+export interface WetrakrStatus { configured: boolean; connection: WetrakrConnection | null }
+export interface WetrakrSettingsPayload { schedules: ScheduledImport[] }
+export type ApiImportModalVariant = 'setup' | 'settings' | 'sync'
+export interface WetrakrResult { kind: 'configure' | 'connected' | 'error'; reason: string }
 export interface DataTransferFileReport { file: string; status: string; error?: string; records_seen?: number }
 export interface DataTransferListItemDetail { media_type: string; tmdb_id: number; title?: string | null }
 export interface DataTransferListDetail { name: string; privacy?: string; items: DataTransferListItemDetail[] }

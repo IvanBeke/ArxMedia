@@ -274,8 +274,8 @@ msgid "Missing required columns: %(columns)s"
 msgstr "Faltan columnas obligatorias: %(columns)s"
 
 #, python-format
-msgid "%(file)s is missing from the WeTrackr export."
-msgstr "Falta %(file)s en la exportación de WeTrackr."
+msgid "%(file)s is missing from the WeTrakr export."
+msgstr "Falta %(file)s en la exportación de WeTrakr."
 
 msgid "The watched episode is missing a valid season or episode number."
 msgstr "Al episodio visto le falta una temporada o un número de episodio válido."
@@ -298,8 +298,8 @@ msgstr "La fila de valoración no contiene un ID de TMDB válido."
 msgid "The rating must be a whole number from 1 to 10 with a valid rated_at."
 msgstr "La valoración debe ser un número entero del 1 al 10 con un rated_at válido."
 
-msgid "The WeTrackr list contains a duplicate item."
-msgstr "La lista de WeTrackr contiene un elemento duplicado."
+msgid "The WeTrakr list contains a duplicate item."
+msgstr "La lista de WeTrakr contiene un elemento duplicado."
 
 msgid "The list rank is missing or invalid; file order was used."
 msgstr "Falta la posición de la lista o no es válida; se usó el orden del archivo."
@@ -310,8 +310,8 @@ msgstr "La fila de la lista usa un tipo de contenido no compatible."
 msgid "The list row does not contain a valid TMDB ID."
 msgstr "La fila de la lista no contiene un ID de TMDB válido."
 
-msgid "WeTrackr CSV files must be stored at the ZIP root."
-msgstr "Los archivos CSV de WeTrackr deben estar en la raíz del ZIP."
+msgid "WeTrakr CSV files must be stored at the ZIP root."
+msgstr "Los archivos CSV de WeTrakr deben estar en la raíz del ZIP."
 
 msgid "Only rows with source tmdb can be imported."
 msgstr "Solo se pueden importar las filas con origen tmdb."
@@ -435,3 +435,51 @@ msgstr "media_type debe ser uno de: movie, tv."
 
 msgid "Must be \"now\", \"unknown\", \"release_date\", or an ISO 8601 timestamp."
 msgstr "Debe ser \"now\", \"unknown\", \"release_date\" o una marca de tiempo ISO 8601."
+
+msgid "The WeTrakr API snapshot is not valid JSON."
+msgstr "La instantánea de la API de WeTrakr no es un JSON válido."
+
+msgid "The WeTrakr API snapshot is missing its sync groups."
+msgstr "A la instantánea de la API de WeTrakr le faltan los grupos de sincronización."
+
+msgid "The row does not contain a valid TMDB ID."
+msgstr "La fila no contiene un ID de TMDB válido."
+
+msgid "The tracking list cannot be mapped to an ArxMedia status."
+msgstr "La lista de seguimiento no se puede asignar a un estado de ArxMedia."
+
+msgid "The rating must be from 1 to 10 (0 means unrated) with a valid rated_at."
+msgstr "La puntuación debe ser de 1 a 10 (0 significa sin puntuar) con un rated_at válido."
+
+msgid "The WeTrakr list \"%(name)s\" is locked by the owner plan and was not imported."
+msgstr "La lista de WeTrakr \"%(name)s\" está bloqueada por el plan de su propietario y no se ha importado."
+
+msgid "Each scheduled import needs a different time."
+msgstr "Cada importación programada necesita una hora distinta."
+
+msgid "run_at is required for recurring imports."
+msgstr "run_at es obligatorio para las importaciones periódicas."
+
+msgid "WeTrakr API answered HTTP %(status)s."
+msgstr "La API de WeTrakr respondió HTTP %(status)s."
+
+msgid "Could not reach WeTrakr: %(error)s"
+msgstr "No se pudo contactar con WeTrakr: %(error)s"
+
+msgid "WeTrakr returned an unreadable response."
+msgstr "WeTrakr devolvió una respuesta ilegible."
+
+msgid "WeTrakr did not return usable tokens."
+msgstr "WeTrakr no devolvió tokens utilizables."
+
+msgid "The WeTrakr import could not start."
+msgstr "No se pudo iniciar la importación de WeTrakr."
+
+msgid "WeTrakr is not connected."
+msgstr "WeTrakr no está conectado."
+
+msgid "WeTrakr API imports are not configured on this server."
+msgstr "La importación por API de WeTrakr no está configurada en este servidor."
+
+msgid "A WeTrakr import is already running."
+msgstr "Ya hay una importación de WeTrakr en curso."

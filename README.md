@@ -9,7 +9,7 @@ ArxMedia is a self-hosted media tracking app built with Django REST Framework an
 - Manage a watchlist and custom lists (private, shared, public)
 - Follow users and see social activity (with account visibility controls)
 - See a dashboard of what to watch next, a calendar, activity heatmaps and a detailed stats page (watch time, ratings, library breakdowns, when you watch)
-- Import from Trakt/WeTrackr/Yamtrack/ArxMedia backups, export full backups
+- Import from Trakt/WeTrakr/Yamtrack/ArxMedia backups, export full backups
 - Installable PWA with offline support
 
 ## Stack
@@ -131,4 +131,5 @@ docker compose -f compose.prod.yaml up -d
 - This project is primarily tailored for personal self-hosted usage.
 - Keep secrets in `.env` only; do not commit real credentials.
 - Redis defaults are split: `REDIS_URL` uses DB `0` (cache) and Celery uses DB `1` (`CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`).
+- WeTrakr API imports are optional: set `WETRAKR_CLIENT_ID` (and `WETRAKR_CLIENT_SECRET` if the app has one), and register `WETRAKR_REDIRECT_URI` (`https://<your-host>/api/tracking/wetrakr/callback/`) as a redirect URI of your WeTrakr app. See `docs/import-pipeline.md`.
 - Contribution and security expectations are in `CONTRIBUTING.md` and `SECURITY.md`.

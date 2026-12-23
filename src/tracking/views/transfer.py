@@ -66,7 +66,7 @@ class DataImportView(generics.CreateAPIView):
         uploaded = _validated_upload(request)
         source, expected_formats = _validated_import_source(request)
         if fmt not in expected_formats:
-            expected = ' or '.join(expected_formats)
+            expected = ' or '.join(fmt for fmt in expected_formats if fmt != DataTransferFormat.JSON)
             raise ValidationError({'format': _('format must be %(expected)s for source=%(source)s.') % {'expected': expected, 'source': source}})
 
         job = DataTransferJob.objects.create(

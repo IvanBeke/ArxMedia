@@ -39,10 +39,16 @@
 
           <div class="rounded-lg border border-surface-200 bg-surface-100 p-4">
             <div class="flex items-center justify-between gap-2 mb-2">
-              <h3 class="text-primary font-medium">{{ t('data_transfer_import_wetrakr_zip') }}</h3>
+              <h3 class="text-primary font-medium">WeTrakr</h3>
+              <select v-model="wetrakrSource" class="input rounded-md text-sm w-auto" :aria-label="t('wetrakr_source_label')">
+                <option value="zip">{{ t('wetrakr_source_zip') }}</option>
+                <option value="api">{{ t('wetrakr_source_api') }}</option>
+              </select>
             </div>
 
-            <div class="space-y-2">
+            <WetrakrApiPanel v-show="wetrakrSource === 'api'" @active="wetrakrSource = 'api'" @started="followJob" />
+
+            <div v-show="wetrakrSource === 'zip'" class="space-y-2">
               <label class="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-surface-200 bg-surface px-3 py-2 text-sm transition-colors hover:border-brand-500/60 hover:bg-surface-200">
                 <span class="min-w-0 flex-1 truncate font-medium text-primary">{{ wetrakrFileName || t('data_transfer_choose_zip') }}</span>
                 <span class="inline-flex items-center rounded-md bg-brand-500/15 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-brand-300">{{ t('data_transfer_browse') }}</span>
@@ -59,7 +65,7 @@
               <p v-if="wetrakrError" class="text-xs text-red-400">{{ wetrakrError }}</p>
             </div>
 
-            <div class="mt-3">
+            <div v-show="wetrakrSource === 'zip'" class="mt-3">
               <button type="button" class="btn-primary text-sm" :disabled="!wetrakrFileName" @click="startWetrakrImport">{{ t('data_transfer_upload_zip') }}</button>
             </div>
           </div>
@@ -316,20 +322,7 @@
           <p class="text-xs text-red-200 mt-1">{{ confirmErrorMessage }}</p>
         </div>
 
-        <div v-if="modalCanConfirm" class="space-y-3">
-          <button
-            v-for="mode in importModes"
-            :key="mode.value"
-            type="button"
-            class="w-full rounded-lg border p-4 text-left transition-colors"
-            :class="selectedImportMode === mode.value ? 'border-brand-500 bg-brand-500/10' : 'border-surface-200 bg-surface-100 hover:bg-surface-200'"
-            @click="selectImportMode(mode.value)"
-          >
-            <p class="text-xs uppercase tracking-wide text-muted">{{ mode.tag }}</p>
-            <p class="text-primary font-semibold mt-1">{{ mode.title }}</p>
-            <p class="text-xs text-muted mt-1">{{ mode.description }}</p>
-          </button>
-        </div>
+        <ImportModeSelector v-if="modalCanConfirm" :model-value="selectedImportMode" @update:model-value="selectImportMode" />
 
         <div class="mt-5 flex justify-end gap-2">
           <button type="button" class="btn-ghost text-sm" @click="closeImportModal">{{ t('common_close') }}</button>
@@ -349,6 +342,8 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { trackingAPI } from '@/api'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import ImportModeSelector from '@/components/ImportModeSelector.vue'
+import WetrakrApiPanel from '@/components/WetrakrApiPanel.vue'
 import { DATA_IMPORT_MODE, DATA_TRANSFER_FORMAT, DATA_TRANSFER_STATUS } from '@/constants/tracking'
 import { formatDateTimeByLocale, useI18n, type MessageKey } from '@/i18n'
 import { usePageTitle } from '@/composables/usePageTitle'
@@ -360,7 +355,6 @@ const { t } = useI18n()
 usePageTitle(() => t('page_import_data'))
 
 type ImportMode = (typeof DATA_IMPORT_MODE)[keyof typeof DATA_IMPORT_MODE]
-type ImportModeOption = { value: ImportMode; tag: string; title: string; description: string }
 type FinishedWarning = { key: string; label: string; value: string | number; detail: string }
 
 const zipInput = ref<HTMLInputElement | null>(null)
@@ -370,6 +364,7 @@ const arxmediaInput = ref<HTMLInputElement | null>(null)
 const jobs = ref<DataTransferJob[]>([])
 const zipError = ref('')
 const wetrakrError = ref('')
+const wetrakrSource = ref<'zip' | 'api'>('zip')
 const yamtrackError = ref('')
 const arxmediaError = ref('')
 const zipFileName = ref('')
@@ -398,27 +393,6 @@ const actionErrorKeys: Record<string, MessageKey> = {
   IMPORT_INVALID_STATE_TRANSITION: 'data_transfer_error_invalid_state',
   IMPORT_CANCEL_NOT_ALLOWED: 'data_transfer_error_cancel_not_allowed',
 }
-
-const importModes = computed<ImportModeOption[]>(() => [
-  {
-    value: DATA_IMPORT_MODE.NEW_ITEMS,
-    tag: t('data_transfer_mode_safe_tag'),
-    title: t('data_transfer_mode_new_items_title'),
-    description: t('data_transfer_mode_new_items_desc'),
-  },
-  {
-    value: DATA_IMPORT_MODE.UPDATE_EXISTING,
-    tag: t('data_transfer_mode_recommended_tag'),
-    title: t('data_transfer_mode_update_existing_title'),
-    description: t('data_transfer_mode_update_existing_desc'),
-  },
-  {
-    value: DATA_IMPORT_MODE.MIRROR_IMPORTED_SET,
-    tag: t('data_transfer_mode_advanced_tag'),
-    title: t('data_transfer_mode_mirror_title'),
-    description: t('data_transfer_mode_mirror_desc'),
-  },
-])
 
 const statusKeys: Record<string, MessageKey> = {
   [DATA_TRANSFER_STATUS.PENDING]: 'data_transfer_status_pending',
@@ -640,8 +614,11 @@ async function pollJob(jobId: number) {
       const status = await trackingAPI.getJobStatus(jobId)
       pollError.value = ''
       updateJob(status)
+      // API imports confirm themselves, so their awaiting state is only passed through.
+      const awaitsUser = status?.status === DATA_TRANSFER_STATUS.AWAITING_CONFIRMATION
+        && !(status.source === 'wetrakr' && status.data_format === 'json')
       if (
-        status?.status === DATA_TRANSFER_STATUS.AWAITING_CONFIRMATION
+        awaitsUser
         || status?.status === DATA_TRANSFER_STATUS.DONE
         || status?.status === DATA_TRANSFER_STATUS.FAILED
         || status?.status === DATA_TRANSFER_STATUS.CANCELLED
@@ -839,6 +816,11 @@ function updateJob(updatedJob: DataTransferJob | null | undefined) {
   }
 }
 
+async function followJob(job: DataTransferJob) {
+  updateJob(job)
+  await pollJob(job.id)
+}
+
 function selectImportMode(mode: ImportMode) {
   selectedImportMode.value = mode
   confirmErrorCode.value = ''
@@ -864,7 +846,7 @@ function humanValue(value: string | undefined) {
   const labels: Record<string, string> = {
     arxmedia: 'ArxMedia',
     trakt: 'Trakt',
-    wetrakr: 'WeTrackr',
+    wetrakr: 'WeTrakr',
     yamtrack: 'Yamtrack',
   }
   const modeKey = value ? importModeValueKeys[value] : undefined

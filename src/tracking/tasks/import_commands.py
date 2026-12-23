@@ -23,7 +23,7 @@ class PrepareImportCommand:
         start_prepare(job)
         try:
             content = job.input_file.read() if job.input_file else b''
-            provider = get_import_provider(job.source)
+            provider = get_import_provider(job.source, job.data_format)
             report = provider.analyze(content)
             finish_prepare(job, report)
             return {'status': job.status}

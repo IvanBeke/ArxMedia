@@ -1,3 +1,6 @@
+import type { MessageKey } from '@/i18n'
+import type { DataImportMode } from '@/types/api'
+
 export const MEDIA_TYPE = Object.freeze({
   MOVIE: 'movie',
   TV: 'tv',
@@ -47,3 +50,9 @@ export const DATA_IMPORT_MODE = Object.freeze({
   UPDATE_EXISTING: 'update_existing',
   MIRROR_IMPORTED_SET: 'mirror_imported_set',
 } as const)
+
+export const IMPORT_MODE_OPTIONS: ReadonlyArray<{ value: DataImportMode; tag: MessageKey; title: MessageKey; description: MessageKey }> = [
+  { value: DATA_IMPORT_MODE.NEW_ITEMS, tag: 'data_transfer_mode_safe_tag', title: 'data_transfer_mode_new_items_title', description: 'data_transfer_mode_new_items_desc' },
+  { value: DATA_IMPORT_MODE.UPDATE_EXISTING, tag: 'data_transfer_mode_recommended_tag', title: 'data_transfer_mode_update_existing_title', description: 'data_transfer_mode_update_existing_desc' },
+  { value: DATA_IMPORT_MODE.MIRROR_IMPORTED_SET, tag: 'data_transfer_mode_advanced_tag', title: 'data_transfer_mode_mirror_title', description: 'data_transfer_mode_mirror_desc' },
+]

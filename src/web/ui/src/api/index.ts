@@ -2,6 +2,7 @@ import { DATA_TRANSFER_FORMAT, MEDIA_TYPE } from '@/constants/tracking'
 import { useI18n } from '@/i18n'
 import type {
   ApiError,
+  ApiImportSettings,
   ArrItemState,
   ArrOptions,
   ArrRemovePayload,
@@ -54,6 +55,9 @@ import type {
   WatchEntry,
   WatchedEpisode,
   WatchCountStats,
+  WetrakrConnection,
+  WetrakrSettingsPayload,
+  WetrakrStatus,
   WatchTimeStats,
   YearsStats,
   WatchRegion,
@@ -257,6 +261,13 @@ export const trackingAPI = {
     api.post<DataTransferJob>('/tracking/data/jobs/' + jobId + '/confirm/', { import_mode: importMode }),
   cancelJobImport: (jobId: string | number) => api.post<DataTransferJob>('/tracking/data/jobs/' + jobId + '/cancel/', {}),
   deleteExportFile: (jobId: string | number) => api.delete<DataTransferJob>('/tracking/data/jobs/' + jobId + '/file/'),
+  getWetrakrStatus: () => api.get<WetrakrStatus>('/tracking/wetrakr/status/'),
+  authorizeWetrakr: () => api.post<{ authorize_url: string }>('/tracking/wetrakr/authorize/', {}),
+  confirmWetrakr: (payload: ApiImportSettings) =>
+    api.post<DataTransferJob>('/tracking/wetrakr/confirm/', payload.frequency === 'once' ? { ...payload, run_at: undefined } : payload),
+  syncWetrakr: (importMode: DataImportMode) => api.post<DataTransferJob>('/tracking/wetrakr/sync/', { import_mode: importMode }),
+  updateWetrakrSettings: (payload: WetrakrSettingsPayload) => api.patch<WetrakrConnection>('/tracking/wetrakr/settings/', payload),
+  disconnectWetrakr: () => api.delete<void>('/tracking/wetrakr/connection/'),
 }
 
 export const integrationsAPI = {

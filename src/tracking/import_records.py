@@ -59,7 +59,7 @@ class WatchEntryRecord:
 
 @dataclasses.dataclass(frozen=True)
 class UnresolvedEpisodeRecord:
-    """A WeTrackr episode row whose parent show still needs ID resolution."""
+    """A WeTrakr episode row whose parent show still needs ID resolution."""
 
     episode_tmdb_id: int
     season_number: int
@@ -137,6 +137,7 @@ class ParsedImport:
     lists: tuple[ListRecord, ...] = ()
     unresolved_episodes: tuple[UnresolvedEpisodeRecord, ...] = ()
     show_ids_for_metadata: frozenset[int] = dataclasses.field(default_factory=frozenset)
+    preserved_list_names: frozenset[str] = frozenset()  # casefolded; present at the source but unreadable, so mirroring keeps them
 
     def sorted_records(self) -> tuple[ImportRecord, ...]:
         return tuple(sorted(self.records, key=lambda record: record.sort_key()))

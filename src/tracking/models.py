@@ -20,6 +20,7 @@ from .choices import (
     TvShowStatus,
     WatchEntryMediaType,
 )
+from .fields import EncryptedText
 
 
 class WatchEntryQuerySet(models.QuerySet):
@@ -360,3 +361,51 @@ class DataTransferJob(models.Model):
 
     def __str__(self):
         return f'Job {self.id} {self.job_type}/{self.data_format} {self.status}'
+
+
+class WetrakrConnection(models.Model):
+    """A user's WeTrakr account link."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='wetrakr_connection')
+    access_token = EncryptedText()
+    refresh_token = EncryptedText()
+    access_expires_at = models.DateTimeField()
+    refresh_expires_at = models.DateTimeField()
+    pending = models.BooleanField(default=False)
+    needs_reconnect = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'WeTrakr connection for user {self.user_id}'
+
+
+class RecurrentImport(models.Model):
+    """One daily time of a user's recurring API import, with its own mode and sync progress."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='recurrent_imports')
+    source = models.CharField(max_length=32, choices=DataTransferSource.choices)
+    run_at = models.TimeField()
+    import_mode = models.CharField(max_length=32, choices=DataImportMode.choices, default=DataImportMode.UPDATE_EXISTING)
+    next_run_at = models.DateTimeField(null=True, blank=True)
+    last_run_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.TextField(blank=True)
+    last_job = models.ForeignKey(DataTransferJob, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    sync_state = models.JSONField(default=dict, blank=True)
+    pending_sync_state = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['source', 'next_run_at'])]
+        constraints = [
+            # Deferred so that two rows can swap times within one save.
+            models.UniqueConstraint(
+                fields=['user', 'source', 'run_at'],
+                name='unique_recurrent_import_time',
+                deferrable=models.Deferrable.DEFERRED,
+            )
+        ]
+
+    def __str__(self):
+        return f'{self.source} import for user {self.user_id} at {self.run_at}'

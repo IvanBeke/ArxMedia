@@ -72,3 +72,12 @@ class EncryptedText(models.TextField):
         if ok is True:
             return decrypted
         return value
+
+
+def encrypt_text(value: str) -> str:
+    """Fernet-encrypt a value that travels outside the database (e.g. as a task argument)."""
+    return EncryptedText._fernet().encrypt(value.encode('utf-8')).decode('utf-8')
+
+
+def decrypt_text(token: str) -> str:
+    return EncryptedText._fernet().decrypt(token.encode('utf-8')).decode('utf-8')

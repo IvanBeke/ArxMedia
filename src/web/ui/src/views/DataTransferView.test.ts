@@ -159,11 +159,11 @@ describe('DataTransferView', () => {
     expect(uploadButton?.attributes('disabled')).toBeUndefined()
   })
 
-  it('shows the selected WeTrackr ZIP filename and enables upload', async () => {
+  it('shows the selected WeTrakr ZIP filename and enables upload', async () => {
     const wrapper = mountView([])
     await flushPromises()
 
-    const input = wrapper.find('input[aria-label="Import WeTrackr ZIP"]')
+    const input = wrapper.find('input[aria-label="Import WeTrakr ZIP"]')
     const file = new File(['zip'], 'wetrakr_export_user.zip', { type: 'application/zip' })
     Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
 
@@ -176,12 +176,12 @@ describe('DataTransferView', () => {
     expect(uploadButtons[1]?.attributes('disabled')).toBeUndefined()
   })
 
-  it('uploads WeTrackr files with the ZIP source format', async () => {
+  it('uploads WeTrakr files with the ZIP source format', async () => {
     const wrapper = mountView([])
     await flushPromises()
     importData.mockResolvedValue(pendingJob({ source: 'wetrakr', data_format: 'zip' }))
 
-    const input = wrapper.find('input[aria-label="Import WeTrackr ZIP"]')
+    const input = wrapper.find('input[aria-label="Import WeTrakr ZIP"]')
     const file = new File(['zip'], 'wetrakr_export_user.zip', { type: 'application/zip' })
     Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
     await input.trigger('change')
