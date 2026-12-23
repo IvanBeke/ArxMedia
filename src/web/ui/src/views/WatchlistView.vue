@@ -29,16 +29,21 @@
     </div>
 
     <div v-else-if="items.length">
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-        <MediaCard
-          v-for="item in items"
-          :key="`${item.media_type}-${item.id}`"
-          :item="item"
-          :media-type="item.media_type"
-          @error="showQuickActionError"
-          @watchlist-removed="handleWatchlistRemoved"
-        />
-      </div>
+      <!-- Keyed by the loaded page so that changing pages swaps the list without animating. -->
+      <AnimatedList
+        :key="loadedPage"
+        class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4"
+      >
+        <div v-for="item in items" :key="`${item.media_type}-${item.id}`">
+          <MediaCard
+            :item="item"
+            :media-type="item.media_type"
+            confirm-watchlist-removal
+            @error="showQuickActionError"
+            @watchlist-removed="handleWatchlistRemoved"
+          />
+        </div>
+      </AnimatedList>
       <PaginationControls
         v-model:page="currentPage"
         :count="count"
@@ -60,6 +65,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { trackingAPI } from '@/api'
+import AnimatedList from '@/components/AnimatedList.vue'
 import MediaCard from '@/components/MediaCard.vue'
 import MediaFilterBar from '@/components/MediaFilterBar.vue'
 import PaginationControls from '@/components/PaginationControls.vue'
@@ -97,6 +103,7 @@ const appliedFilters = ref<MediaFilterState>({
   inWatchlist: false,
 })
 const count = ref(0)
+const loadedPage = ref(1)
 const lastLoadedCount = ref(0)
 const totalRuntimeMinutes = ref(0)
 const counts = ref({ shows: 0, movies: 0 })
@@ -148,6 +155,7 @@ async function load() {
       count.value = paged.count
       lastLoadedCount.value = paged.loadedCount
       items.value = paged.items
+      loadedPage.value = page
     }
     const extras = data as typeof data & WatchlistResponseExtras
     totalRuntimeMinutes.value = Number.isFinite(extras.total_runtime_minutes) ? extras.total_runtime_minutes ?? 0 : 0

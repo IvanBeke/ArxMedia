@@ -40,7 +40,7 @@
           :loading="isLoading(resolvedMediaType, actionId)"
           :pulsing="isPulsing(resolvedMediaType, actionId)"
           :aria-label="watchlistAriaLabel"
-          @trigger="toggleWatchlistAction"
+          @trigger="onWatchlistTrigger"
         />
         <CardActionRemoveHistoryEntry
           v-if="showRemoveWatchedQuickActionButton"
@@ -93,6 +93,16 @@
   />
 
   <ConfirmDialog
+    v-if="confirmWatchlistRemoval"
+    ref="removeFromWatchlistDialog"
+    :title="t('card_remove_watchlist_title')"
+    :message="t('card_remove_watchlist_message')"
+    :confirm-label="t('arr_remove_action')"
+    :cancel-label="t('card_remove_watchlist_keep')"
+    @confirm="confirmRemoveFromWatchlist"
+  />
+
+  <ConfirmDialog
     ref="removeFromListDialog"
     :title="t('card_remove_from_list_title')"
     :message="t('card_remove_from_list_message')"
@@ -136,6 +146,7 @@ const props = withDefaults(defineProps<{
   hideWatchlistAction?: boolean
   hideWatchedAction?: boolean
   allowWatchedRemoval?: boolean
+  confirmWatchlistRemoval?: boolean
   showListRemoveAction?: boolean
   showListAddAction?: boolean
   listContextId?: number | string | null
@@ -144,7 +155,7 @@ const props = withDefaults(defineProps<{
   removeWatchedQuickActionConfirmText?: string
 }>(), {
   mediaType: MEDIA_TYPE.MOVIE, hideWatchlistAction: false, hideWatchedAction: false,
-  allowWatchedRemoval: true, showListRemoveAction: false, showListAddAction: false,
+  allowWatchedRemoval: true, confirmWatchlistRemoval: false, showListRemoveAction: false, showListAddAction: false,
   listContextId: null, watched: false, status: WATCH_ENTRY_STATUS.NONE,
   removeWatchedQuickActionConfirmText: '',
 })
@@ -251,6 +262,7 @@ const removeHistoryConfirmText = computed(() => {
 
 const removeHistoryDialog = ref<InstanceType<typeof ConfirmDialog> | null>(null)
 const removeFromListDialog = ref<InstanceType<typeof ConfirmDialog> | null>(null)
+const removeFromWatchlistDialog = ref<InstanceType<typeof ConfirmDialog> | null>(null)
 const removingFromList = ref(false)
 const addingToList = ref(false)
 
@@ -275,6 +287,19 @@ function emitStatusChanged() {
     watched_at: status?.watched_at || null,
     status_changed_at: status?.status_changed_at || null,
   })
+}
+
+function onWatchlistTrigger() {
+  if (props.confirmWatchlistRemoval && isInWatchlist.value) {
+    removeFromWatchlistDialog.value?.showModal()
+    return
+  }
+  toggleWatchlistAction()
+}
+
+function confirmRemoveFromWatchlist() {
+  removeFromWatchlistDialog.value?.close()
+  toggleWatchlistAction()
 }
 
 async function toggleWatchlistAction() {

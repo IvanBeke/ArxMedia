@@ -19,7 +19,7 @@
         <div v-for="n in 3" :key="n" class="w-40 h-60 skeleton rounded-lg flex-shrink-0"></div>
       </div>
       <LoadError v-else-if="upNextError" :message="t('error_load_up_next')" @retry="loadDashboard" />
-      <TransitionGroup v-else-if="upNext?.length" name="row" tag="div" class="flex gap-4 overflow-x-auto pb-2">
+      <AnimatedList v-else-if="upNext?.length" class="flex gap-4 overflow-x-auto pb-2">
         <div
           v-for="item in upNext"
           :key="item.tmdb_id"
@@ -49,7 +49,7 @@
             />
           </Transition>
         </div>
-      </TransitionGroup>
+      </AnimatedList>
       <div v-else class="card p-6 text-center">
         <p class="text-muted text-sm">{{ t('dashboard_empty_shows') }}</p>
       </div>
@@ -98,7 +98,7 @@
         <div v-for="n in 5" :key="n" class="h-14 skeleton rounded-lg"></div>
       </div>
       <LoadError v-else-if="activityError" :message="t('error_recent_activity_unavailable')" @retry="loadDashboard" />
-      <TransitionGroup v-else-if="activity?.length" name="row" tag="div" class="flex gap-4 overflow-x-auto pb-2">
+      <AnimatedList v-else-if="activity?.length" class="flex gap-4 overflow-x-auto pb-2">
         <HistoryMediaCard
           v-for="entry in activity"
           :key="entry.id"
@@ -111,7 +111,7 @@
           class="flex-shrink-0 w-[165px] md:w-[173px] xl:w-[189px]"
           @action:history-remove="removeRecentEntry"
         />
-      </TransitionGroup>
+      </AnimatedList>
       <div v-else class="card p-8 text-center">
         <p class="text-muted text-sm mb-3">{{ t('dashboard_no_activity') }}</p>
         <RouterLink to="/search" class="btn-primary text-sm">{{ t('dashboard_discover') }}</RouterLink>
@@ -127,6 +127,7 @@
 import { ref, onMounted } from 'vue'
 import { trackingAPI } from '@/api'
 import { useAuthStore } from '@/stores/auth'
+import AnimatedList from '@/components/AnimatedList.vue'
 import HistoryMediaCard from '@/components/HistoryMediaCard.vue'
 import FlashToast from '@/components/FlashToast.vue'
 import LoadError from '@/components/LoadError.vue'
@@ -236,19 +237,6 @@ onMounted(loadDashboard)
 
 <style scoped>
 @media (prefers-reduced-motion: no-preference) {
-  .row-move,
-  .row-enter-active,
-  .row-leave-active {
-    transition: transform 0.3s cubic-bezier(.2,.8,.2,1), opacity 0.3s;
-  }
-  .row-enter-from,
-  .row-leave-to {
-    opacity: 0;
-    transform: translateY(0.75rem);
-  }
-  .row-leave-active {
-    position: absolute;
-  }
   .swap-enter-active,
   .swap-leave-active {
     transition: transform 0.18s ease, opacity 0.18s ease;

@@ -100,20 +100,26 @@
         </template>
       </div>
 
-      <section v-if="items.length && !reorderMode" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-        <MediaCard
-          v-for="item in items"
-          :key="item.id"
-          :item="item"
-          :media-type="item.media_type"
-          hide-watchlist-action
-          hide-watched-action
-          :show-list-remove-action="canEdit"
-          :list-context-id="listId()"
-          @error="showQuickActionError"
-          @list-item-removed="handleListItemRemoved"
-        />
-      </section>
+      <!-- Keyed by the loaded query so that paging and filtering swap the list without animating. -->
+      <AnimatedList
+        v-if="items.length && !reorderMode"
+        :key="loadedQuery"
+        tag="section"
+        class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4"
+      >
+        <div v-for="item in items" :key="item.id">
+          <MediaCard
+            :item="item"
+            :media-type="item.media_type"
+            hide-watchlist-action
+            hide-watched-action
+            :show-list-remove-action="canEdit"
+            :list-context-id="listId()"
+            @error="showQuickActionError"
+            @list-item-removed="handleListItemRemoved"
+          />
+        </div>
+      </AnimatedList>
 
        <TransitionGroup
          v-if="items.length && reorderMode"
@@ -404,6 +410,7 @@ import { useI18n } from '@/i18n'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { useRoute, useRouter } from 'vue-router'
 import { authAPI, trackingAPI, mediaAPI } from '@/api'
+import AnimatedList from '@/components/AnimatedList.vue'
 import MediaFilterBar from '@/components/MediaFilterBar.vue'
 import LoadError from '@/components/LoadError.vue'
 import MediaCard from '@/components/MediaCard.vue'
@@ -446,6 +453,7 @@ const loading = ref(true)
 const loadError = ref('')
 const updating = ref(false)
 const loadingItems = ref(false)
+const loadedQuery = ref('')
 const searchQuery = ref('')
 const searchResults = ref<(MediaResult & { tmdb_id: number })[]>([])
 const searching = ref(false)
@@ -664,6 +672,7 @@ async function loadItems() {
     const data = await trackingAPI.getListItems(listId(), params, { signal })
     const paged = normalizePagedResponse<ListItem>(data)
     items.value = paged.items
+    loadedQuery.value = JSON.stringify(params)
     count.value = paged.count
     lastLoadedCount.value = paged.loadedCount
     totalRuntimeMinutes.value = Number.isFinite(data.total_runtime_minutes) ? data.total_runtime_minutes ?? 0 : 0

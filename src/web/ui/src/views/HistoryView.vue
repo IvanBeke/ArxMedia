@@ -65,29 +65,34 @@
 
     <!-- History List -->
     <div v-else-if="entries.length" class="space-y-6">
-      <template v-for="group in groupedEntries" :key="group.label">
-        <!-- Date Header -->
-        <div v-if="groupByDay" class="flex items-center gap-3 py-4">
-          <h2 class="text-sm font-medium text-secondary">{{ group.label }}</h2>
-          <div class="flex-1 h-px bg-surface-200"></div>
-          <span class="text-xs text-muted tab-selected px-2 py-0.5 rounded bg-surface-200">{{ group.items.length }}</span>
-        </div>
+      <!-- Keyed by the grouping mode so that toggling it swaps the list without animating. -->
+      <AnimatedList :key="String(groupByDay)" class="space-y-6">
+        <div v-for="group in groupedEntries" :key="group.key" class="space-y-6">
+          <!-- Date Header -->
+          <div v-if="groupByDay" class="flex items-center gap-3 py-4">
+            <h2 class="text-sm font-medium text-secondary">{{ group.label }}</h2>
+            <div class="flex-1 h-px bg-surface-200"></div>
+            <span class="text-xs text-muted tab-selected px-2 py-0.5 rounded bg-surface-200">{{ group.items.length }}</span>
+          </div>
 
-        <!-- Grid -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-          <HistoryMediaCard
-            v-for="entry in group.items"
-            :key="entry.id"
-            :entry="entry"
-            :link-to="getWatchEntryLink(entry)"
-            :title-link-to="getWatchEntryTitleLink(entry)"
-            :show-remove-action="true"
-            :remove-loading="deletingEntryId === entry.id"
-            :remove-confirm-text="getRemoveHistoryConfirmText(entry)"
-            @action:history-remove="deleteEntry"
-          />
+          <!-- Grid -->
+          <AnimatedList
+            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4"
+          >
+            <HistoryMediaCard
+              v-for="entry in group.items"
+              :key="entry.id"
+              :entry="entry"
+              :link-to="getWatchEntryLink(entry)"
+              :title-link-to="getWatchEntryTitleLink(entry)"
+              :show-remove-action="true"
+              :remove-loading="deletingEntryId === entry.id"
+              :remove-confirm-text="getRemoveHistoryConfirmText(entry)"
+              @action:history-remove="deleteEntry"
+            />
+          </AnimatedList>
         </div>
-      </template>
+      </AnimatedList>
 
       <PaginationControls
         v-model:page="currentPage"
@@ -115,6 +120,7 @@ import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { statsAPI, trackingAPI } from '@/api'
 import { MEDIA_TYPE, WATCH_ENTRY_MEDIA_TYPE } from '@/constants/tracking'
+import AnimatedList from '@/components/AnimatedList.vue'
 import HistoryMediaCard from '@/components/HistoryMediaCard.vue'
 import PaginationControls from '@/components/PaginationControls.vue'
 import { useFlashMessages } from '@/composables/useFlashMessages'

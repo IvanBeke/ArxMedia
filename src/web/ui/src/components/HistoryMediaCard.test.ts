@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount, RouterLinkStub } from '@vue/test-utils'
 import HistoryMediaCard from '@/components/HistoryMediaCard.vue'
@@ -39,6 +39,23 @@ function mountCard(entry: WatchEntry) {
 describe('HistoryMediaCard', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+  })
+
+  it('asks for confirmation before emitting a removal', async () => {
+    const entry = historyEntry()
+    const wrapper = mountCard(entry)
+    await wrapper.setProps({ showRemoveAction: true })
+    const dialog = wrapper.find('dialog').element
+    dialog.showModal = vi.fn()
+
+    await wrapper.find('button[aria-label="Remove history entry"]').trigger('click')
+
+    expect(dialog.showModal).toHaveBeenCalled()
+    expect(wrapper.emitted('action:history-remove')).toBeUndefined()
+
+    await wrapper.findAll('dialog button')[1]!.trigger('click')
+
+    expect(wrapper.emitted('action:history-remove')).toEqual([[entry]])
   })
 
   it('labels an entry without a watch date as unknown', () => {
