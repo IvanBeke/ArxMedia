@@ -21,6 +21,13 @@ class WetrakrErrorCode:
     WETRAKR_SYNC_BUSY = 'WETRAKR_SYNC_BUSY'
 
 
+class AniListErrorCode:
+    ANILIST_NOT_CONFIGURED = 'ANILIST_NOT_CONFIGURED'
+    ANILIST_NOT_CONNECTED = 'ANILIST_NOT_CONNECTED'
+    ANILIST_SYNC_BUSY = 'ANILIST_SYNC_BUSY'
+    ANILIST_RATE_LIMITED = 'ANILIST_RATE_LIMITED'
+
+
 @dataclass
 class ImportDomainError(Exception):
     code: str

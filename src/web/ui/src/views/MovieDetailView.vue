@@ -179,20 +179,13 @@
                   </div>
                 </dl>
               </div>
-              <div class="card p-4 space-y-2">
-                <button
-                  v-if="auth.isAuthenticated"
-                  type="button"
-                  @click="refreshMetadata"
-                  :disabled="refreshingMetadata"
-                  class="btn-ghost text-xs border border-surface-200 bg-surface-100/70 hover:bg-surface-100 w-full"
-                >
-                  {{ refreshingMetadata ? t('media_metadata_updating') : t('movie_update_metadata') }}
-                </button>
-                <p class="text-xs text-muted break-words">
-                  {{ t('media_metadata_last_update', { date: metadataUpdatedAtLabel }) }}
-                </p>
-              </div>
+              <MetadataRefreshCard
+                :label="t('movie_update_metadata')"
+                :updated-at="metadataUpdatedAtLabel"
+                :refreshing="refreshingMetadata"
+                :can-refresh="auth.isAuthenticated"
+                @refresh="refreshMetadata"
+              />
             </div>
           </div>
 
@@ -244,6 +237,7 @@ import WatchSplitButton from '@/components/WatchSplitButton.vue'
 import ActionGhostButton from '@/components/ActionGhostButton.vue'
 import AddToListPopover from '@/components/AddToListPopover.vue'
 import SpoilerBlock from '@/components/SpoilerBlock.vue'
+import MetadataRefreshCard from '@/components/MetadataRefreshCard.vue'
 import RatingBadge from '@/components/RatingBadge.vue'
 import WatchedDateTimePicker from '@/components/WatchedDateTimePicker.vue'
 import MovieUnwatchDialog from '@/components/MovieUnwatchDialog.vue'

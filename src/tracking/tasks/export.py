@@ -7,7 +7,7 @@ from django.core.files.base import ContentFile
 from django.utils import timezone, translation
 
 from ..choices import DataTransferStatus
-from ..models import CustomList, DataTransferJob, Rating, UserMediaStatus, WatchEntry
+from ..models import AnimeMangaEntry, CustomList, DataTransferJob, Rating, UserMediaStatus, WatchEntry
 
 
 @shared_task(name='tracking.export_user_data')
@@ -59,12 +59,28 @@ def _export(job: DataTransferJob) -> dict[str, str]:
             }
             for custom_list in CustomList.objects.filter(user=user).prefetch_related('items')
         ]
+        anime_manga = [
+            {
+                'media_type': entry.media.media_type,
+                'anilist_id': entry.media.anilist_id,
+                'mal_id': entry.media.mal_id,
+                'status': entry.status,
+                'progress': entry.progress,
+                'progress_volumes': entry.progress_volumes,
+                'score': entry.score,
+                'started_on': entry.started_on,
+                'completed_on': entry.completed_on,
+                'source_updated_at': entry.source_updated_at,
+            }
+            for entry in AnimeMangaEntry.objects.filter(user=user).select_related('media').order_by('id')
+        ]
         payload = {
             'watch_history': watch_history,
             'watchlist': watchlist,
             'ratings': ratings,
             'dropped': dropped,
             'lists': lists,
+            'anime_manga': anime_manga,
         }
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
@@ -75,7 +91,7 @@ def _export(job: DataTransferJob) -> dict[str, str]:
         filename = f'arxmedia_export_{user.username}_{stamp}.zip'
         job.output_file.save(filename, ContentFile(buffer.getvalue()), save=False)
         job.status = DataTransferStatus.DONE
-        job.total_items = len(watch_history) + len(watchlist) + len(ratings) + len(dropped) + sum(
+        job.total_items = len(watch_history) + len(watchlist) + len(ratings) + len(dropped) + len(anime_manga) + sum(
             1 + len(custom_list['items']) for custom_list in lists
         )
         job.processed_items = job.total_items

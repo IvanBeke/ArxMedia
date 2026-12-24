@@ -1,5 +1,15 @@
 """Tracking API views, grouped by feature."""
 
+from .anilist import (
+    AniListAuthorizeView,
+    AniListCallbackView,
+    AniListConfirmView,
+    AniListConnectionView,
+    AniListSettingsView,
+    AniListStatusView,
+    AniListSyncView,
+)
+from .anime_manga import anime_manga_entry, anime_manga_list
 from .episodes import (
     mark_episode_watched,
     mark_season_watched,
@@ -55,6 +65,13 @@ from .wetrakr import (
 )
 
 __all__ = [
+    'AniListAuthorizeView',
+    'AniListCallbackView',
+    'AniListConfirmView',
+    'AniListConnectionView',
+    'AniListSettingsView',
+    'AniListStatusView',
+    'AniListSyncView',
     'CustomListDetailView',
     'CustomListListCreateView',
     'DataExportView',
@@ -80,6 +97,8 @@ __all__ = [
     'WetrakrSettingsView',
     'WetrakrStatusView',
     'WetrakrSyncView',
+    'anime_manga_entry',
+    'anime_manga_list',
     'drop_media',
     'mark_episode_watched',
     'mark_season_watched',

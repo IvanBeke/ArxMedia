@@ -12,6 +12,11 @@ const SAME_IN_BOTH_LANGUAGES = new Set([
   'common_no',
   'show_minutes_per_episode',
   'episode_runtime_minutes',
+  'anilist_type_anime',
+  'anilist_type_manga',
+  'anilist_format_tv',
+  'anilist_format_ova',
+  'anilist_format_ona',
 ])
 
 const placeholders = (value: string) => [...value.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort()

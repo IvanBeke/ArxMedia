@@ -14,6 +14,7 @@ IMPORT_SOURCE_FORMATS: dict[str, tuple[str, ...]] = {
     DataTransferSource.TRAKT: (DataTransferFormat.ZIP,),
     DataTransferSource.WETRAKR: (DataTransferFormat.ZIP, DataTransferFormat.JSON),
     DataTransferSource.YAMTRACK: (DataTransferFormat.CSV,),
+    DataTransferSource.ANILIST: (DataTransferFormat.JSON,),
 }
 
 IMPORT_SOURCE_CAPABILITIES: dict[str, dict[str, bool]] = {
@@ -21,6 +22,7 @@ IMPORT_SOURCE_CAPABILITIES: dict[str, dict[str, bool]] = {
     DataTransferSource.TRAKT: {'requires_confirmation': True},
     DataTransferSource.WETRAKR: {'requires_confirmation': True},
     DataTransferSource.YAMTRACK: {'requires_confirmation': True},
+    DataTransferSource.ANILIST: {'requires_confirmation': True},
 }
 
 

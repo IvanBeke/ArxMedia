@@ -14,7 +14,7 @@ def _yamtrack_upload():
     rows = [
         CSV_HEADER,
         'tmdb,movie,100,,,Completed,8,,,,,,',
-        'mal,anime,999,,,Completed,,,,,,,',
+        'mal,movie,999,,,Completed,,,,,,,',
     ]
     return SimpleUploadedFile('yamtrack.csv', ('\n'.join(rows) + '\n').encode(), content_type='text/csv')
 

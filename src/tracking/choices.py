@@ -37,6 +37,7 @@ class DataTransferSource(models.TextChoices):
     TRAKT = 'trakt', 'Trakt'
     WETRAKR = 'wetrakr', 'WeTrakr'
     YAMTRACK = 'yamtrack', 'Yamtrack'
+    ANILIST = 'anilist', 'AniList'
 
 
 class DataTransferJobType(models.TextChoices):
@@ -68,3 +69,13 @@ class DataImportMode(models.TextChoices):
     NEW_ITEMS = 'new_items', 'New Items'
     UPDATE_EXISTING = 'update_existing', 'Update Existing'
     MIRROR_IMPORTED_SET = 'mirror_imported_set', 'Mirror Imported Set'
+
+
+class AnimeMangaStatus(models.TextChoices):
+    PLANNING = 'planning', 'Planning'
+    CURRENT = 'current', 'Current'
+    COMPLETED = 'completed', 'Completed'
+    PAUSED = 'paused', 'Paused'
+    DROPPED = 'dropped', 'Dropped'
+    REPEATING = 'repeating', 'Repeating'
+

@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from .choices import (
     MOVIE_STATUSES,
+    AnimeMangaStatus,
     DataImportMode,
     DataTransferFormat,
     DataTransferJobType,
@@ -378,6 +379,52 @@ class WetrakrConnection(models.Model):
 
     def __str__(self):
         return f'WeTrakr connection for user {self.user_id}'
+
+
+class AnimeMangaEntry(models.Model):
+    """A user's copy of one anime or manga list entry; imports own everything but the status."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='anime_manga_entries')
+    media = models.ForeignKey('media.AniListMedia', on_delete=models.CASCADE, related_name='entries')
+    status = models.CharField(max_length=10, choices=AnimeMangaStatus.choices)
+    progress = models.PositiveIntegerField(default=0)
+    progress_volumes = models.PositiveIntegerField(default=0)
+    score = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(10)]
+    )
+    started_on = models.DateField(null=True, blank=True)
+    completed_on = models.DateField(null=True, blank=True)
+    source_updated_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'media'], name='unique_user_anime_manga_entry')]
+        indexes = [
+            models.Index(fields=['user', 'status']),
+            models.Index(fields=['user', 'updated_at']),
+        ]
+
+    def __str__(self):
+        return f'{self.user.username} {self.media_id}: {self.status}'
+
+
+class AniListConnection(models.Model):
+    """A user's AniList account link."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='anilist_connection')
+    access_token = EncryptedText()
+    refresh_token = EncryptedText(blank=True)
+    access_expires_at = models.DateTimeField()
+    anilist_user_id = models.IntegerField()
+    anilist_username = models.CharField(max_length=100)
+    pending = models.BooleanField(default=False)
+    needs_reconnect = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'AniList connection for user {self.user_id}'
 
 
 class RecurrentImport(models.Model):

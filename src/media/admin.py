@@ -1,7 +1,16 @@
 from django.contrib import admin
 from django.db import models
 
-from .models import Episode, EpisodeCredit, Genre, Movie, Season, TVShow
+from .models import AniListMedia, Episode, EpisodeCredit, Genre, Movie, Season, TVShow
+
+
+@admin.register(AniListMedia)
+class AniListMediaAdmin(admin.ModelAdmin):
+    list_display = ['title_romaji', 'anilist_id', 'mal_id', 'media_type', 'format', 'status', 'synced_at']
+    list_filter = ['media_type', 'format', 'status']
+    search_fields = ['title_romaji', 'title_english', 'anilist_id', 'mal_id']
+    ordering = ['title_romaji']
+    readonly_fields = ['synced_at']
 
 
 @admin.register(Genre)

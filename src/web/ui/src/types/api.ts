@@ -110,7 +110,7 @@ export interface ListItemsResponse extends PaginatedResponse<ListItem> {
 }
 export type DataTransferStatus = 'pending' | 'processing' | 'awaiting_confirmation' | 'done' | 'failed' | 'cancelled'
 export type DataTransferJobType = 'import' | 'export'
-export type DataTransferSource = 'arxmedia' | 'trakt' | 'wetrakr' | 'yamtrack'
+export type DataTransferSource = 'arxmedia' | 'trakt' | 'wetrakr' | 'yamtrack' | 'anilist'
 export type DataTransferFormat = 'json' | 'csv' | 'zip'
 export type DataImportMode = 'new_items' | 'update_existing' | 'mirror_imported_set'
 export type ApiImportFrequency = 'once' | 'daily'
@@ -121,25 +121,28 @@ export interface RecurrentImport extends ScheduledImport {
   last_run_at: string | null
   last_error: string
 }
-export interface WetrakrConnection {
+export type ApiImportProvider = 'wetrakr' | 'anilist'
+export interface ApiImportConnection {
   pending: boolean
   needs_reconnect: boolean
   schedules: RecurrentImport[]
+  access_expires_at?: string | null
+  anilist_username?: string
 }
 export interface ApiImportSettings { frequency: ApiImportFrequency; run_at: string; import_mode: DataImportMode }
 export interface ApiImportForm { frequency: ApiImportFrequency; schedules: ScheduledImport[] }
-export interface WetrakrStatus { configured: boolean; connection: WetrakrConnection | null }
-export interface WetrakrSettingsPayload { schedules: ScheduledImport[] }
+export interface ApiImportStatus { configured: boolean; connection: ApiImportConnection | null }
+export interface ApiImportSettingsPayload { schedules: ScheduledImport[] }
 export type ApiImportModalVariant = 'setup' | 'settings' | 'sync'
-export interface WetrakrResult { kind: 'configure' | 'connected' | 'error'; reason: string }
+export interface ApiImportResult { kind: 'configure' | 'connected' | 'error'; reason: string }
 export interface DataTransferFileReport { file: string; status: string; error?: string; records_seen?: number }
 export interface DataTransferListItemDetail { media_type: string; tmdb_id: number; title?: string | null }
 export interface DataTransferListDetail { name: string; privacy?: string; items: DataTransferListItemDetail[] }
 export interface DataTransferWarning { code?: string; location?: { kind?: string; file?: string; row?: number; column?: string | number; record?: number; collection?: string; index?: number; field?: string }; message?: string }
 export interface DataTransferReport {
   records_seen?: number; records_imported?: number; records_skipped?: number; records_unchanged?: number; deleted_total?: number; metadata_errors?: number
-  summary?: { watch_history?: number; watchlist?: number; ratings?: number; lists?: number }
-  deleted?: { watch_history?: number; watchlist?: number; ratings?: number; lists?: number }
+  summary?: { watch_history?: number; watchlist?: number; ratings?: number; lists?: number; anime?: number; manga?: number }
+  deleted?: { watch_history?: number; watchlist?: number; ratings?: number; lists?: number; anime?: number; manga?: number }
   lists_created?: number; lists_updated?: number; list_items_seen?: number; list_items_created?: number; list_items_updated?: number; list_items_deleted?: number
   invalid_count?: number; unsupported_files?: number; unsupported_records?: number; resolved_episode_records?: number; unresolved_episode_records?: number; skipped_non_tmdb?: number
   skipped_unsupported_media_type?: number; skipped_invalid_status?: number; skipped_invalid_rating?: number; skipped_missing_tmdb_id?: number; files_failed?: number
@@ -177,3 +180,33 @@ export interface SonarrAddPayload {
 export interface JellyfinLinks { show_url: string | null; season_url: string | null; episode_url: string | null }
 export interface JellyfinEpisodeRef { tmdb_id: number; season_number: number; episode_number: number }
 export interface JellyfinEpisodeLink extends JellyfinEpisodeRef { url: string | null }
+export type AniListMediaType = 'anime' | 'manga'
+export type AnimeMangaStatus = 'planning' | 'current' | 'completed' | 'paused' | 'dropped' | 'repeating'
+export interface AniListCard { anilist_id: number; media_type: AniListMediaType; format: string; title: string; subtitle: string; cover_url: string; year?: number | null; mean_score?: number | null; user_status?: AnimeMangaStatus | null; user_score?: number | null }
+export interface AniListSearchResult extends AniListCard { year: number | null; count: number | null; mean_score: number | null; user_status: AnimeMangaStatus | null }
+export interface AniListSearchResponse { results: AniListSearchResult[]; page: number; has_next: boolean }
+export interface AniListMedia extends AniListCard {
+  mal_id: number | null; status: string; description: string; banner_url: string
+  start_date: string | null; end_date: string | null; season: string; season_year: number | null; year: number | null
+  episodes: number | null; duration: number | null; chapters: number | null; volumes: number | null
+  genres: string[]; mean_score: number | null; synced_at: string; anilist_url: string; mal_url: string | null
+}
+export interface AnimeMangaEntry {
+  media: AniListMedia; status: AnimeMangaStatus; progress: number; progress_volumes: number; score: number | null
+  started_on: string | null; completed_on: string | null; source_updated_at: string | null; updated_at: string
+}
+export interface AniListRelation extends AniListCard { relation_type: string }
+export interface AniListPerson { id: number; name: string; image_url: string; url: string; role: string }
+export interface AniListCharacter extends AniListPerson { voice_actor: string }
+export interface AniListDetail extends AniListMedia {
+  relations: AniListRelation[]; recommendations: AniListCard[]; entry: AnimeMangaEntry | null
+  characters: AniListCharacter[]; staff: AniListPerson[]; studios: string[]; source: string; native_title: string; popularity: number | null
+}
+export interface AnimeMangaTypeStats {
+  total: number; statuses: Record<AnimeMangaStatus, number>; average_score: number | null
+  score_distribution: { score: number; count: number }[]
+}
+export interface AnimeMangaStats {
+  anime: AnimeMangaTypeStats & { episodes: number; minutes: number }
+  manga: AnimeMangaTypeStats & { chapters: number; volumes: number }
+}

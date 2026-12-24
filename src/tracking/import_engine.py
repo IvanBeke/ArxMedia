@@ -6,22 +6,27 @@ helpers for that flow: grouping, per-item upserts (signal-free), mirror
 deletion and the canonical status reconciliation.
 """
 
+from datetime import date
+
 from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
 
 from .choices import DataImportMode, MediaType, TvShowStatus, WatchEntryMediaType
 from .import_records import (
+    ANIME_COLLECTION,
     LISTS_COLLECTION,
+    MANGA_COLLECTION,
     RATINGS_COLLECTION,
     WATCH_HISTORY_COLLECTION,
     WATCHLIST_COLLECTION,
+    AnimeMangaRecord,
     ParsedImport,
     RatingRecord,
     StatusRecord,
     WatchEntryRecord,
 )
-from .models import CustomList, ListItem, Rating, UserMediaStatus, WatchEntry
+from .models import AnimeMangaEntry, CustomList, ListItem, Rating, UserMediaStatus, WatchEntry
 from .signals import suppress_watch_entry_delete_signals
 from .status_sync import refresh_movie_status, refresh_show_status
 
@@ -48,6 +53,7 @@ def group_by_item(parsed: ParsedImport) -> list[dict]:
 
     Returns JSON-safe payloads ready to be dispatched as task arguments:
     ``{'media_type': ..., 'tmdb_id': ..., 'records': [dict, ...]}``.
+    Anime and manga items carry ``anilist_id`` and ``catalog`` instead of ``tmdb_id``.
     """
     groups: dict[tuple[str, int], list[dict]] = {}
     order: list[tuple[str, int]] = []
@@ -57,13 +63,20 @@ def group_by_item(parsed: ParsedImport) -> list[dict]:
 
     _push_prefetch_only_ids(parsed, groups, order)
 
-    return [
-        {'media_type': media_type, 'tmdb_id': tmdb_id, 'records': groups[(media_type, tmdb_id)]}
-        for media_type, tmdb_id in order
-    ]
+    return [_item_payload(parsed, media_type, media_id, groups[(media_type, media_id)]) for media_type, media_id in order]
+
+
+def _item_payload(parsed: ParsedImport, media_type: str, media_id: int, records: list[dict]) -> dict:
+    if media_type in (ANIME_COLLECTION, MANGA_COLLECTION):
+        catalog = parsed.anilist_media.get(media_id)
+        return {'media_type': media_type, 'anilist_id': media_id, 'catalog': catalog, 'records': records}
+    return {'media_type': media_type, 'tmdb_id': media_id, 'records': records}
 
 
 def _push_parsed_record(record, groups, order):
+    if isinstance(record, AnimeMangaRecord):
+        _push_group(groups, order, record.media_type, record.anilist_id, _anime_manga_payload(record))
+        return
     if isinstance(record, WatchEntryRecord):
         parent = MediaType.TV if record.media_type == WatchEntryMediaType.EPISODE else MediaType.MOVIE
         _push_group(groups, order, parent, record.tmdb_id, _watch_entry_payload(record))
@@ -114,6 +127,43 @@ def _rating_payload(record: RatingRecord) -> dict:
         'score': record.score,
         'rated_at': record.rated_at.isoformat() if record.rated_at else None,
     }
+
+
+def _anime_manga_payload(record: AnimeMangaRecord) -> dict:
+    return {
+        'status': record.status,
+        'progress': record.progress,
+        'progress_volumes': record.progress_volumes,
+        'score': record.score,
+        'started_on': record.started_on.isoformat() if record.started_on else None,
+        'completed_on': record.completed_on.isoformat() if record.completed_on else None,
+        'status_at': record.status_at.isoformat() if record.status_at else None,
+    }
+
+
+def apply_anime_manga_records(user, media, payloads: list[dict], import_mode: str) -> int:
+    """Upsert the user's entry for one anime or manga."""
+    if not payloads:
+        return 0
+    payload = payloads[-1]  # sorted order: the newest row wins
+    values = {
+        'status': payload['status'],
+        'progress': payload['progress'],
+        'score': payload['score'],
+        'started_on': date.fromisoformat(payload['started_on']) if payload['started_on'] else None,
+        'completed_on': date.fromisoformat(payload['completed_on']) if payload['completed_on'] else None,
+        'source_updated_at': _parse_dt(payload['status_at']),
+    }
+    if payload['progress_volumes'] is not None:
+        values['progress_volumes'] = payload['progress_volumes']
+    entry = AnimeMangaEntry.objects.filter(user=user, media=media).first()
+    if entry is None:
+        AnimeMangaEntry.objects.create(user=user, media=media, **values)
+        return 1
+    if import_mode == DataImportMode.NEW_ITEMS or not _apply_status_update(entry, values):
+        return 0
+    entry.save(update_fields=[*values, 'updated_at'])
+    return 1
 
 
 def _parse_dt(value):
@@ -561,6 +611,16 @@ def delete_missing_rows(user, parsed: ParsedImport):
         deleted[RATINGS_COLLECTION] = _delete_stale_ratings(user, parsed)
     if LISTS_COLLECTION in collections_present:
         deleted[LISTS_COLLECTION] = _delete_stale_lists(user, parsed)
+    deleted.update(_delete_stale_anime_manga(user, parsed))
+    return deleted
+
+
+def _delete_stale_anime_manga(user, parsed: ParsedImport) -> dict[str, int]:
+    keep = {record.anilist_id for record in parsed.anime_manga() if record.anilist_id}
+    deleted = {}
+    for media_type in sorted(parsed.collections_present & {ANIME_COLLECTION, MANGA_COLLECTION}):
+        stale = AnimeMangaEntry.objects.filter(user=user, media__media_type=media_type)
+        deleted[media_type], _details = stale.exclude(media__anilist_id__in=keep).delete()
     return deleted
 
 

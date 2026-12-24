@@ -41,6 +41,14 @@ describe('SearchBar', () => {
     })
   })
 
+  it('offers Anime and Manga scopes next to the existing ones', async () => {
+    const wrapper = mount(SearchBar, { props: { inlineScopeSelector: true } })
+
+    expect(wrapper.findAll('button').map((item) => item.text()).filter(Boolean)).toEqual(['All', 'Movies', 'Shows', 'Anime', 'Manga', 'People', 'Users'])
+    await wrapper.findAll('button').find((item) => item.text() === 'Manga')!.trigger('click')
+    expect(wrapper.emitted('update:scope')).toEqual([['manga']])
+  })
+
   it('submits an empty query when the clear button is clicked', async () => {
     const wrapper = mount(SearchBar, {
       props: {

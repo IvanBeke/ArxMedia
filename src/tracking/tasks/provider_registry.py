@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from django.utils.translation import gettext as _
 
 from ..import_errors import ImportDomainError, ImportErrorCode
+from .providers.anilist import analyze_anilist_snapshot, parse_anilist_snapshot
 from .providers.arxmedia import analyze_arxmedia_zip, parse_arxmedia_zip
 from .providers.trakt import analyze_trakt_zip, parse_trakt_zip
 from .providers.wetrakr import analyze_wetrakr_zip, parse_wetrakr_zip
@@ -32,6 +33,7 @@ _PROVIDERS: dict[str, dict[str, ImportProviderFunctions]] = {
         'json': ImportProviderFunctions(analyze_wetrakr_api_snapshot, parse_wetrakr_api_snapshot),
     },
     'yamtrack': {'csv': ImportProviderFunctions(analyze_yamtrack_csv, parse_yamtrack_csv)},
+    'anilist': {'json': ImportProviderFunctions(analyze_anilist_snapshot, parse_anilist_snapshot)},
 }
 
 

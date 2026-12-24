@@ -23,8 +23,12 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import translation
 
+from media.anilist import anilist, store_media
+from media.models import AniListMedia, AniListMediaType
+
 from ..choices import DataImportMode, DataTransferStatus
 from ..import_engine import (
+    apply_anime_manga_records,
     apply_imported_lists,
     apply_item_records,
     build_final_report,
@@ -34,7 +38,13 @@ from ..import_engine import (
     touched_status_keys,
 )
 from ..import_records import ParsedImport
-from ..import_resolution import candidate_show_ids, episode_parent_map, resolve_episode_records
+from ..import_resolution import (
+    candidate_show_ids,
+    episode_parent_map,
+    mal_id_map,
+    resolve_episode_records,
+    resolve_mal_records,
+)
 from ..import_state_machine import fail, finish_apply, prepare_apply
 from ..models import DataTransferJob, UserMediaStatus
 from .import_commands import PrepareImportCommand
@@ -142,12 +152,18 @@ def _merge_pipeline_counters(pipeline, *, applied_delta, counter_deltas):
 
 
 def _load_resolved(job: DataTransferJob) -> ParsedImport:
-    """Parse the upload and attach episode records to their now-synced parent shows."""
+    """Parse the upload, resolve MAL ids and attach episode records to their now-synced parent shows."""
     parsed = _load_parsed(job)
+    if parsed.unresolved_mal:
+        parsed = resolve_mal_records(parsed, mal_id_map(_mal_keys(parsed)))
     if not parsed.unresolved_episodes:
         return parsed
     episode_ids = {record.episode_tmdb_id for record in parsed.unresolved_episodes}
     return resolve_episode_records(parsed, episode_parent_map(episode_ids))
+
+
+def _mal_keys(parsed: ParsedImport) -> set[tuple[str, int]]:
+    return {(record.media_type, record.mal_id) for record in parsed.unresolved_mal if record.mal_id}
 
 
 def _resolution_candidates(parsed: ParsedImport) -> tuple[int, ...]:
@@ -183,7 +199,16 @@ def run_import_job(job_id: int) -> dict[str, str]:
 def _start_import(job: DataTransferJob) -> dict[str, str]:
     prepare_apply(job)
     _ensure_processing(job)
-    candidates = _resolution_candidates(_load_parsed(job))
+    parsed = _load_parsed(job)
+    if parsed.unresolved_mal or _unstored_anilist_ids(parsed):
+        _start_pending(job, 'resolving_anilist_ids', 1)
+        resolve_anilist_ids.delay(job.id)
+        return {'status': job.status}
+    return _resolve_episodes(job, parsed)
+
+
+def _resolve_episodes(job: DataTransferJob, parsed: ParsedImport) -> dict[str, str]:
+    candidates = _resolution_candidates(parsed)
     if not candidates:
         return dispatch_import_items(job.id)
     _start_pending(
@@ -195,6 +220,41 @@ def _start_import(job: DataTransferJob) -> dict[str, str]:
     for tmdb_id in candidates:
         sync_import_show_metadata.delay(job.id, tmdb_id)
     return {'status': job.status}
+
+
+@shared_task(name='tracking.resolve_anilist_ids', acks_late=True, reject_on_worker_lost=True)
+def resolve_anilist_ids(job_id: int) -> dict[str, str]:
+    """Look up MAL ids and fetch the titles not stored yet, then continue the import."""
+    job = DataTransferJob.objects.select_related('user').filter(id=job_id).first()
+    if job is None:
+        return {'status': 'missing'}
+    with translation.override(job.user.language):
+        try:
+            _ensure_processing(job)
+            parsed = _load_parsed(job)
+            _fetch_mal_titles(_mal_keys(parsed))
+            if missing := _unstored_anilist_ids(parsed):
+                anilist.sync_many(sorted(missing))
+            _ensure_processing(job)
+            return _resolve_episodes(job, parsed)
+        except ImportJobCancelled:
+            job.refresh_from_db()
+            return {'status': job.status}
+        except Exception as exc:
+            fail(job, _error_message(exc))
+            return {'status': job.status}
+
+
+def _fetch_mal_titles(keys: set[tuple[str, int]]) -> None:
+    # Ids already stored are asked for too: another title may share them.
+    for media_type in sorted({media_type for media_type, _mal_id in keys}):
+        anilist.resolve_mal_ids(media_type, sorted(mal_id for kind, mal_id in keys if kind == media_type))
+
+
+def _unstored_anilist_ids(parsed: ParsedImport) -> set[int]:
+    """Titles the source gave no catalog data for and that are not in the local catalog."""
+    ids = {record.anilist_id for record in parsed.anime_manga() if record.anilist_id} - set(parsed.anilist_media)
+    return ids - set(AniListMedia.objects.filter(anilist_id__in=ids).values_list('anilist_id', flat=True))
 
 
 @shared_task(name='tracking.dispatch_import_items', acks_late=True, reject_on_worker_lost=True)
@@ -286,13 +346,33 @@ def process_media_item(job_id: int, item: dict, recompute_status: bool = False):
     applied = 0
     sync_error = False
     try:
-        sync_error = _sync_item_metadata(item, recompute_status)
-        applied = _apply_item_if_processing(job, item)
+        if item['media_type'] in AniListMediaType.values:
+            media = _anilist_item_media(item)
+            applied = _apply_anime_manga_if_processing(job, media, item)
+        else:
+            sync_error = _sync_item_metadata(item, recompute_status)
+            applied = _apply_item_if_processing(job, item)
     except Exception:
-        logger.exception('Failed processing %s %s for job %s', item['media_type'], item['tmdb_id'], job_id)
+        media_id = item.get('tmdb_id') or item.get('anilist_id')
+        logger.exception('Failed processing %s %s for job %s', item['media_type'], media_id, job_id)
         sync_error = True
     finally:
         _finish_item_stage(job_id, applied, len(item['records']), sync_error)
+
+
+def _anilist_item_media(item: dict) -> AniListMedia:
+    """The catalog row for an anime or manga item, from the source's data or AniList."""
+    if item['catalog']:
+        return store_media(item['catalog'])
+    media = AniListMedia.objects.filter(anilist_id=item['anilist_id']).first()
+    return media or anilist.sync_media(item['anilist_id'], wait=True)
+
+
+def _apply_anime_manga_if_processing(job, media, item) -> int:
+    job.refresh_from_db()
+    if job.status != DataTransferStatus.PROCESSING:
+        return 0
+    return apply_anime_manga_records(job.user, media, item['records'], job.import_mode)
 
 
 def _sync_item_metadata(item, recompute_status: bool) -> bool:

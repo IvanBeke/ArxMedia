@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { authAPI } from '@/api'
+import { authAPI, trackingAPI } from '@/api'
+import { animeMangaEntry } from '@/test-support/animeManga'
 import { mockStatsAPI, ratingStats } from '@/test-support/stats'
 import ProfileView from '@/views/ProfileView.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -129,6 +130,36 @@ describe('ProfileView translations', () => {
     expect(api.watchTime).not.toHaveBeenCalled()
     expect(api.ratings).not.toHaveBeenCalled()
     expect(wrapper.find('a[href="/profile/bob/stats"]').exists()).toBe(false)
+  })
+
+  it('shows read-only anime and manga tabs with a status filter and pagination', async () => {
+    const list = vi.spyOn(trackingAPI, 'getAnimeManga').mockResolvedValue({ count: 25, next: null, previous: null, results: [animeMangaEntry()] })
+    const wrapper = await mountView()
+
+    await wrapper.findAll('nav button').find((item) => item.text() === 'Manga')!.trigger('click')
+    await flushPromises()
+
+    expect(list).toHaveBeenLastCalledWith({ username: 'bob', media_type: 'manga', page: 1 }, expect.anything())
+    expect(wrapper.text()).toContain('Cowboy Bebop')
+    expect(wrapper.find('details').exists()).toBe(false)
+
+    await wrapper.find('button[aria-label="Go to page 2"]').trigger('click')
+    await flushPromises()
+    expect(list).toHaveBeenLastCalledWith({ username: 'bob', media_type: 'manga', page: 2 }, expect.anything())
+
+    await wrapper.findAll('button').find((item) => item.text() === 'Reading')!.trigger('click')
+    await flushPromises()
+    expect(list).toHaveBeenLastCalledWith({ username: 'bob', media_type: 'manga', page: 1, status: ['current'] }, expect.anything())
+  })
+
+  it('shows the anime tab as locked when the profile cannot be viewed', async () => {
+    const list = vi.spyOn(trackingAPI, 'getAnimeManga')
+    const wrapper = await mountView(false, { permissions: { can_view_activity: false, can_view_lists: false } })
+
+    await wrapper.findAll('nav button').find((item) => item.text() === 'Anime')!.trigger('click')
+
+    expect(wrapper.text()).toContain('This profile is not visible to you.')
+    expect(list).not.toHaveBeenCalled()
   })
 
   it('translates the unfollow button to Spanish', async () => {

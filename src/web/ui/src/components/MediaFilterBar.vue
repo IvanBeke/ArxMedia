@@ -2,14 +2,7 @@
   <div class="card filter-controls mb-5 p-3 md:p-4 space-y-3" ref="rootRef">
     <div class="flex flex-col lg:flex-row gap-2">
       <div class="relative">
-        <button type="button" class="control-trigger" @click="toggleAdvanced">
-          <span class="inline-flex items-center gap-1.5">
-            <Funnel class="w-4 h-4" aria-hidden="true" />
-            <span>{{ advancedLabelText }}</span>
-            <span v-if="activeAdvancedCount" class="control-count">{{ activeAdvancedCount }}</span>
-          </span>
-          <ChevronDown class="w-4 h-4" aria-hidden="true" />
-        </button>
+        <FilterAdvancedTrigger :label="advancedLabelText" :count="activeAdvancedCount" @click="toggleAdvanced" />
 
         <div v-if="advancedOpen" class="control-panel left-0 w-[20rem] max-w-[85vw] p-3 space-y-3">
           <div v-if="visibleQuickFilters.length" class="space-y-2">
@@ -110,42 +103,9 @@
         <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" aria-hidden="true" />
       </div>
 
-      <details ref="sortMenuRef" class="relative control-menu">
-        <summary class="control-trigger">
-          <span class="inline-flex items-center gap-1.5">
-            <ListFilter class="w-4 h-4" aria-hidden="true" />
-            <span>{{ t('filter_bar_sorted_by') }}</span>
-            <span class="text-primary">{{ currentSortLabel }}</span>
-          </span>
-          <ChevronDown class="w-4 h-4" aria-hidden="true" />
-        </summary>
-        <div class="control-panel right-0 w-56">
-          <button
-            v-for="opt in resolvedSortOptions"
-            :key="opt.value"
-            type="button"
-            class="control-option"
-            @click="setSort(opt.value)"
-          >
-            <span>{{ opt.label }}</span>
-            <span v-if="filters.sort === opt.value" class="text-brand-400">✓</span>
-          </button>
-        </div>
-      </details>
+      <FilterSortMenu :options="resolvedSortOptions" :model-value="filters.sort" @select="setSort" />
 
-      <button
-        type="button"
-        class="control-trigger direction-trigger"
-        :title="filters.direction === 'asc' ? t('filter_bar_ascending') : t('filter_bar_descending')"
-        :aria-label="filters.direction === 'asc' ? t('filter_bar_sorting_ascending') : t('filter_bar_sorting_descending')"
-        @click="setDirection(filters.direction === 'asc' ? 'desc' : 'asc')"
-      >
-        <span class="inline-flex items-center gap-1.5">
-          <ArrowDownNarrowWide v-if="filters.direction === 'asc'" class="w-4 h-4" :stroke-width="2" aria-hidden="true" />
-          <ArrowDownWideNarrow v-else class="w-4 h-4" :stroke-width="2" aria-hidden="true" />
-          <span>{{ filters.direction === 'asc' ? t('filter_bar_direction_asc') : t('filter_bar_direction_desc') }}</span>
-        </span>
-      </button>
+      <FilterDirectionButton :direction="filters.direction" @change="setDirection" />
     </div>
   </div>
 </template>
@@ -155,7 +115,10 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { LocationQuery, LocationQueryRaw, LocationQueryValue } from 'vue-router'
 import { onClickOutside } from '@vueuse/core'
-import { ArrowDownNarrowWide, ArrowDownWideNarrow, ChevronDown, Funnel, ListFilter, Search } from '@lucide/vue'
+import { ChevronDown, Search } from '@lucide/vue'
+import FilterAdvancedTrigger from '@/components/FilterAdvancedTrigger.vue'
+import FilterDirectionButton from '@/components/FilterDirectionButton.vue'
+import FilterSortMenu from '@/components/FilterSortMenu.vue'
 import { mediaAPI } from '@/api'
 import { useI18n } from '@/i18n'
 import type { MessageKey } from '@/i18n'
@@ -244,7 +207,6 @@ const advancedLabelText = computed(() => props.advancedLabel ?? t('filter_bar_ad
 const route = useRoute()
 const router = useRouter()
 const rootRef = ref<HTMLElement | null>(null)
-const sortMenuRef = ref<HTMLDetailsElement | null>(null)
 const advancedOpen = ref(false)
 const directionOverridden = ref(false)
 const draftSearch = ref('')
@@ -422,10 +384,6 @@ const mediaTypeAdvancedOptions = computed<{ label: string; value: Exclude<MediaT
   { label: t('filter_bar_media_shows'), value: 'tv' },
 ])
 
-const currentSortLabel = computed(() => {
-  return resolvedSortOptions.value.find((option) => option.value === filters.sort)?.label || t('filter_bar_sort')
-})
-
 const activeAdvancedCount = computed(() => {
   let total = 0
   if (showMediaTypeControl.value && filters.mediaType !== 'all') total += 1
@@ -438,11 +396,6 @@ onClickOutside(rootRef, () => {
   if (!advancedOpen.value) return
   advancedOpen.value = false
   syncStagedFromApplied()
-})
-
-onClickOutside(sortMenuRef, () => {
-  if (!sortMenuRef.value?.open) return
-  sortMenuRef.value.open = false
 })
 
 onMounted(async () => {
@@ -734,9 +687,6 @@ function setSort(nextSort: string): void {
   if (!directionOverridden.value) {
     filters.direction = getDefaultDirection(nextSort)
   }
-  if (sortMenuRef.value?.open) {
-    sortMenuRef.value.open = false
-  }
   commitInteraction()
 }
 
@@ -787,136 +737,5 @@ function dedupeSortKeys(values: readonly string[]): string[] {
 }
 </script>
 
-<style scoped>
-.filter-controls {
-  position: relative;
-  z-index: 30;
-  overflow: visible;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--bg-surface-100) 92%, white 8%), var(--bg-surface-100));
-}
-
-.chip {
-  border: 1px solid var(--filter-chip-border);
-  background: var(--filter-chip-bg);
-  color: var(--filter-chip-text);
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  line-height: 1;
-  padding: 0.45rem 0.75rem;
-  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
-}
-
-.chip:hover {
-  background: var(--filter-chip-bg-hover);
-  color: var(--filter-chip-text-hover);
-}
-
-.chip-active {
-  background: var(--filter-chip-active-bg);
-  color: var(--filter-chip-active-text);
-  border-color: var(--filter-chip-active-border);
-}
-
-.chip-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--filter-chip-border);
-  background: var(--filter-chip-bg);
-  color: var(--filter-chip-text);
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  line-height: 1;
-  padding: 0.45rem 0.75rem;
-  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
-}
-
-.chip-toggle[data-on='true'] {
-  background: var(--filter-chip-active-bg);
-  color: var(--filter-chip-active-text);
-  border-color: var(--filter-chip-active-border);
-}
-
-.chip-toggle:hover {
-  background: var(--filter-chip-bg-hover);
-  color: var(--filter-chip-text-hover);
-}
-
-.control-menu {
-  position: relative;
-}
-
-.control-menu[open] {
-  z-index: 80;
-}
-
-.control-trigger {
-  list-style: none;
-  min-height: 2.5rem;
-  border: 1px solid var(--bg-surface-200);
-  background: var(--bg-surface-100);
-  border-radius: 0.625rem;
-  color: var(--text-secondary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  min-width: 11rem;
-  cursor: pointer;
-}
-
-.direction-trigger {
-  min-width: 6.5rem;
-  justify-content: center;
-  text-transform: lowercase;
-}
-
-.control-trigger::-webkit-details-marker {
-  display: none;
-}
-
-.control-count {
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 9999px;
-  display: inline-grid;
-  place-items: center;
-  font-size: 0.6875rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  color: var(--filter-chip-active-text);
-  background: var(--filter-chip-active-bg);
-  border: 1px solid var(--filter-chip-active-border);
-}
-
-.control-panel {
-  position: absolute;
-  z-index: 60;
-  margin-top: 0.35rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--bg-surface-200);
-  background: var(--bg-surface-100);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34);
-}
-
-.control-option {
-  width: 100%;
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  text-align: left;
-  font-size: 0.8125rem;
-  border-radius: 0.5rem;
-  padding: 0.5rem 0.6rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.control-option:hover {
-  background: var(--bg-surface-200);
-  color: var(--text-primary);
-}
-</style>
+<style scoped src="../assets/menuControls.css"></style>
+<style scoped src="../assets/filterControls.css"></style>

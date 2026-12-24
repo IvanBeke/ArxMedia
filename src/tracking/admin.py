@@ -1,6 +1,8 @@
 from django.contrib import admin
 
 from .models import (
+    AniListConnection,
+    AnimeMangaEntry,
     CustomList,
     DataTransferJob,
     ListCollaborator,
@@ -10,6 +12,27 @@ from .models import (
     UserMediaStatus,
     WatchEntry,
 )
+
+
+@admin.register(AnimeMangaEntry)
+class AnimeMangaEntryAdmin(admin.ModelAdmin):
+    list_display = ['user', 'media', 'status', 'progress', 'score', 'updated_at']
+    list_filter = ['status', 'media__media_type']
+    search_fields = ['user__username', 'media__title_romaji', 'media__title_english', 'media__anilist_id']
+    ordering = ['-updated_at']
+    list_select_related = ['user', 'media']
+    raw_id_fields = ['media']
+    readonly_fields = ['created_at', 'updated_at']
+
+
+@admin.register(AniListConnection)
+class AniListConnectionAdmin(admin.ModelAdmin):
+    list_display = ['user', 'anilist_username', 'pending', 'needs_reconnect', 'access_expires_at']
+    list_filter = ['pending', 'needs_reconnect']
+    search_fields = ['user__username', 'anilist_username']
+    list_select_related = ['user']
+    exclude = ['access_token', 'refresh_token']
+    readonly_fields = ['created_at', 'updated_at']
 
 
 @admin.register(WatchEntry)

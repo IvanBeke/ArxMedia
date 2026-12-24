@@ -53,7 +53,7 @@
       v-if="showPanel"
       class="absolute inset-x-0 top-full z-[140] overflow-hidden border-y border-surface-200 bg-surface shadow-xl md:inset-x-auto md:mt-2 md:w-full md:rounded-md md:border-x"
     >
-      <div class="grid grid-cols-5 gap-1 border-b border-surface-200 p-2 md:flex md:flex-wrap md:items-center">
+      <div class="grid grid-cols-4 gap-1 border-b border-surface-200 p-2 md:flex md:flex-wrap md:items-center">
         <button
           v-for="option in scopeOptions"
           :key="option.value"
@@ -80,6 +80,7 @@
         >
           <UserRowCompact v-if="item.kind === 'user'" :user="item" />
           <PersonRowCompact v-else-if="item.kind === 'person'" :person="item" />
+          <AniListPreviewRow v-else-if="item.kind === 'anilist'" :item="item" />
           <SearchMediaPreviewRow v-else :item="item" />
         </button>
       </div>
@@ -98,14 +99,16 @@ import { MEDIA_TYPE } from '@/constants/tracking'
 import SearchMediaPreviewRow from '@/components/SearchMediaPreviewRow.vue'
 import UserRowCompact from '@/components/UserRowCompact.vue'
 import PersonRowCompact from '@/components/PersonRowCompact.vue'
-import type { MediaResult, PersonSearchResult, UserCard } from '@/types/api'
+import AniListPreviewRow from '@/components/AniListPreviewRow.vue'
+import type { AniListMediaType, AniListSearchResult, MediaResult, PersonSearchResult, UserCard } from '@/types/api'
 
-type SearchScope = 'all' | 'movies' | 'shows' | 'users' | 'people'
+type SearchScope = 'all' | 'movies' | 'shows' | 'anime' | 'manga' | 'users' | 'people'
 type SearchSubmit = { query: string; scope: SearchScope }
 type SearchMediaPreview = MediaResult & { kind?: undefined; poster_url?: string | null }
 type SearchUserPreview = UserCard & { kind: 'user' }
 type SearchPersonPreview = PersonSearchResult & { kind: 'person' }
-type SearchPreviewItem = SearchMediaPreview | SearchUserPreview | SearchPersonPreview
+type SearchAniListPreview = AniListSearchResult & { kind: 'anilist' }
+type SearchPreviewItem = SearchMediaPreview | SearchUserPreview | SearchPersonPreview | SearchAniListPreview
 
 const props = withDefaults(defineProps<{
   modelValue?: string
@@ -141,13 +144,21 @@ let collapsedRect: { left: number; right: number } | null = null
 const loadingPreview = ref<boolean>(false)
 const previewItems = ref<SearchPreviewItem[]>([])
 let debounceTimer: ReturnType<typeof setTimeout> | undefined
-useCleanupOnUnmount(() => clearTimeout(debounceTimer))
+let anilistTimer: ReturnType<typeof setTimeout> | undefined
+useCleanupOnUnmount(() => {
+  clearTimeout(debounceTimer)
+  clearTimeout(anilistTimer)
+})
 let requestId = 0
+const ANILIST_EXTRA_DELAY_MS = 400
+const ALL_SCOPE_ANILIST_PREVIEW = 3
 
 const scopeOptions = computed<{ label: string; value: SearchScope }[]>(() => [
   { label: t('person_filter_all'), value: 'all' },
   { label: t('person_filter_movies'), value: 'movies' },
   { label: t('search_scope_shows'), value: 'shows' },
+  { label: t('anilist_type_anime'), value: 'anime' },
+  { label: t('anilist_type_manga'), value: 'manga' },
   { label: t('search_scope_people'), value: 'people' },
   { label: t('search_scope_users'), value: 'users' },
 ])
@@ -250,7 +261,9 @@ function setScope(scope: SearchScope) {
 function resetQuery() {
   localQuery.value = ''
   emit('update:modelValue', '')
+  cancelPreview()
   previewItems.value = []
+  loadingPreview.value = false
 }
 
 function clearQuery() {
@@ -286,12 +299,33 @@ function previewKey(item: SearchPreviewItem, index: number): string {
   if (item.kind === 'person') {
     return `person-${item.id || index}`
   }
+  if (item.kind === 'anilist') {
+    return `anilist-${item.anilist_id}`
+  }
   return `${item.media_type || 'movie'}-${item.id || index}`
 }
 
-function debouncedPreview() {
+/** Drops the pending timers and ignores the answers still on their way. */
+function cancelPreview() {
   clearTimeout(debounceTimer)
+  clearTimeout(anilistTimer)
+  requestId += 1
+}
+
+function debouncedPreview() {
+  cancelPreview()
   debounceTimer = setTimeout(loadPreview, 300)
+}
+
+/** AniList has a low request limit, so it waits for a longer pause than the other sources. */
+function scheduleAniListPreview(query: string, types: AniListMediaType[], currentRequestId: number, limit: number) {
+  anilistTimer = setTimeout(async () => {
+    const responses = await Promise.all(types.map((type) => mediaAPI.searchAniList(query, type, 1).catch(() => null)))
+    if (currentRequestId !== requestId) return
+    const rows = responses.flatMap((response) => (response?.results || []).slice(0, limit))
+    previewItems.value = [...previewItems.value, ...rows.map((row) => ({ ...row, kind: 'anilist' as const }))]
+    loadingPreview.value = false
+  }, ANILIST_EXTRA_DELAY_MS)
 }
 
 function scopeToMediaType(scope: SearchScope): 'movie' | 'tv' | 'multi' {
@@ -301,19 +335,16 @@ function scopeToMediaType(scope: SearchScope): 'movie' | 'tv' | 'multi' {
 }
 
 async function loadPreview() {
-  if (!shouldLoadPreview.value) {
-    previewItems.value = []
-    return
-  }
-
   const query = trimmedQuery.value
-  if (!query) {
+  const currentRequestId = ++requestId
+  if (!shouldLoadPreview.value || !query) {
     previewItems.value = []
+    loadingPreview.value = false
     return
   }
 
-  const currentRequestId = ++requestId
   loadingPreview.value = true
+  let waitingForAniList = false
 
   try {
     if (localScope.value === 'users') {
@@ -344,6 +375,13 @@ async function loadPreview() {
       return
     }
 
+    if (localScope.value === 'anime' || localScope.value === 'manga') {
+      previewItems.value = []
+      waitingForAniList = true
+      scheduleAniListPreview(query, [localScope.value], currentRequestId, props.maxPreviewResults)
+      return
+    }
+
     const response = await mediaAPI.search(query, scopeToMediaType(localScope.value), 1)
     if (currentRequestId !== requestId) return
 
@@ -367,8 +405,13 @@ async function loadPreview() {
       .slice(0, props.maxPreviewResults)
 
     previewItems.value = rows
+    if (localScope.value === 'all') {
+      // With nothing to show yet, keep saying "Searching" until AniList answers.
+      waitingForAniList = !rows.length
+      scheduleAniListPreview(query, ['anime', 'manga'], currentRequestId, ALL_SCOPE_ANILIST_PREVIEW)
+    }
   } finally {
-    if (currentRequestId === requestId) {
+    if (currentRequestId === requestId && !waitingForAniList) {
       loadingPreview.value = false
     }
   }

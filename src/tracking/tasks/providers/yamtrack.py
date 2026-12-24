@@ -2,11 +2,14 @@
 
 import csv
 import io
+from collections import Counter
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 from django.utils.translation import gettext as _
+
+from media.models import AniListMediaType
 
 from ...choices import DataTransferFormat, MediaType, TvShowStatus, WatchEntryMediaType
 from ...import_metadata import _parse_watched_at, _safe_int
@@ -14,12 +17,14 @@ from ...import_records import (
     RATINGS_COLLECTION,
     WATCH_HISTORY_COLLECTION,
     WATCHLIST_COLLECTION,
+    AnimeMangaRecord,
     ParsedImport,
     RatingRecord,
     StatusRecord,
     WatchEntryRecord,
     add_import_warning,
 )
+from .yamtrack_anime_manga import YamtrackRowError, anime_manga_record
 
 YAMTRACK_ALLOWED_MEDIA_TYPES = {'movie', 'tv', 'episode'}
 YAMTRACK_ALLOWED_STATUSES = {'Completed', 'In progress', 'Planning', 'Paused', 'Dropped', ''}
@@ -95,7 +100,8 @@ class _YamtrackState:
     """Mutable state threaded through the per-row handling."""
 
     def __init__(self) -> None:
-        self.records: list[WatchEntryRecord | StatusRecord | RatingRecord] = []
+        self.records: list[WatchEntryRecord | StatusRecord | RatingRecord | AnimeMangaRecord] = []
+        self.unresolved_mal: list[AnimeMangaRecord] = []
         self.invalid_count = 0
         self.skip_breakdown: dict[str, int] = {
             'skipped_non_tmdb': 0,
@@ -241,9 +247,30 @@ def _dispatch_yamtrack_row(state: _YamtrackState, fields: dict[str, Any]) -> Non
     _handle_yamtrack_episode(state, fields)
 
 
+def _handle_yamtrack_anime_manga(state: _YamtrackState, row: dict, media_type: str) -> None:
+    try:
+        record = anime_manga_record(row, media_type, _parse_yamtrack_score(row.get('score')))
+    except YamtrackRowError as exc:
+        state.invalid_count += 1
+        if exc.counter:
+            state.skip_breakdown[exc.counter] = state.skip_breakdown.get(exc.counter, 0) + 1
+        add_import_warning(
+            state.warnings, exc.code, exc.message,
+            {'kind': 'csv_row', 'file': 'yamtrack.csv', 'row': state.row_count + 1, 'column': exc.column},
+        )
+        return
+    (state.unresolved_mal if record.anilist_id is None else state.records).append(record)
+
+
 def _handle_yamtrack_row(state: _YamtrackState, row: dict) -> None:
     state.row_count += 1
     fields = _yamtrack_row_fields(row)
+    if fields['media_type'] in {'movie', 'tv', 'season', 'episode', *AniListMediaType.values}:
+        # A Yamtrack export holds the whole library, so a type with no rows is empty, not unknown.
+        state.collections.update(AniListMediaType.values)
+    if fields['media_type'] in AniListMediaType.values:
+        _handle_yamtrack_anime_manga(state, row, fields['media_type'])
+        return
     fields['event_at'] = fields['end_at'] or fields['progressed_at'] or fields['created_at']
 
     state.collections.update(_yamtrack_collection_from_row(
@@ -263,6 +290,7 @@ def _yamtrack_summary(records: list) -> dict:
             summary['watchlist'] += 1
         elif isinstance(record, RatingRecord):
             summary['ratings'] += 1
+    summary.update(Counter(record.media_type for record in records if isinstance(record, AnimeMangaRecord)))
     return summary
 
 
@@ -271,7 +299,7 @@ def _yamtrack_report(state: _YamtrackState) -> dict:
         'format': DataTransferFormat.CSV,
         'records_seen': state.row_count,
         'invalid_count': state.invalid_count,
-        'summary': _yamtrack_summary(state.records),
+        'summary': _yamtrack_summary([*state.records, *state.unresolved_mal]),
         'total_items': state.row_count,
         **state.skip_breakdown,
         'warnings': state.warnings,
@@ -292,6 +320,7 @@ def parse_yamtrack_csv(content: bytes) -> ParsedImport:
         collections_present=frozenset(state.collections),
         invalid_count=state.invalid_count,
         report=_yamtrack_report(state),
+        unresolved_mal=tuple(state.unresolved_mal),
     )
 
 

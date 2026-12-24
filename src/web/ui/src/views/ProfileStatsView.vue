@@ -67,6 +67,10 @@
           <p v-else class="text-sm text-muted">{{ t('stats_watch_activity_empty') }}</p>
         </StatsSection>
       </div>
+
+      <StatsSection :title="t('stats_anime_manga')" :loading="animeManga.loading" :error="animeManga.error" @retry="retryFailed(animeManga)">
+        <AnimeMangaStats v-if="animeManga.data" :stats="animeManga.data" />
+      </StatsSection>
     </div>
   </div>
 </template>
@@ -76,6 +80,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { ChevronLeft } from '@lucide/vue'
 import { statsAPI } from '@/api'
+import AnimeMangaStats from '@/components/AnimeMangaStats.vue'
 import LoadError from '@/components/LoadError.vue'
 import StatColumns from '@/components/StatColumns.vue'
 import StatPie from '@/components/StatPie.vue'
@@ -105,7 +110,9 @@ const watchCount = useStatsSection(() => username.value, statsAPI.getWatchCount)
 const watchTime = useStatsSection(() => username.value, statsAPI.getWatchTime)
 const habits = useStatsSection(() => username.value, statsAPI.getHabits)
 
-const locked = computed(() => [ratings, library, watchCount, watchTime, habits].some((section) => section.forbidden))
+const animeManga = useStatsSection(() => username.value, statsAPI.getAnimeManga)
+
+const locked = computed(() => [ratings, library, watchCount, watchTime, habits, animeManga].some((section) => section.forbidden))
 const cardsLoading = computed(() => watchCount.loading || watchTime.loading || library.loading || ratings.loading)
 const cardsError = computed(() => watchCount.error || watchTime.error || library.error || ratings.error)
 

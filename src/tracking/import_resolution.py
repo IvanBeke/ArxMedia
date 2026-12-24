@@ -1,10 +1,11 @@
-"""Resolve source episode IDs to parent shows before applying tracking records."""
+"""Resolve source episode and MAL IDs before applying tracking records."""
 
+import dataclasses
 from collections import defaultdict
 
 from django.utils.translation import gettext as _
 
-from media.models import Episode
+from media.models import AniListMedia, Episode
 
 from .choices import WatchEntryMediaType
 from .import_records import (
@@ -13,6 +14,20 @@ from .import_records import (
     WatchEntryRecord,
     add_import_warning,
 )
+
+
+def mal_id_map(keys: set[tuple[str, int]]) -> dict[tuple[str, int], frozenset[int]]:
+    """(media type, MAL id) to the AniList ids stored locally for it."""
+    if not keys:
+        return {}
+    matches: dict[tuple[str, int], set[int]] = defaultdict(set)
+    rows = AniListMedia.objects.filter(mal_id__in={mal_id for _media_type, mal_id in keys}).values_list(
+        'media_type', 'mal_id', 'anilist_id'
+    )
+    for media_type, mal_id, anilist_id in rows.iterator():
+        if mal_id:
+            matches[(media_type, mal_id)].add(anilist_id)
+    return {key: frozenset(matches[key]) for key in keys if key in matches}
 
 
 def episode_parent_map(episode_ids: set[int]) -> dict[int, frozenset[int]]:
@@ -109,14 +124,49 @@ def _resolved_parsed(parsed, records, warnings, invalid_count, resolved_count, u
     report['resolved_episode_records'] = resolved_count
     report['unresolved_episode_records'] = unresolved_count
 
-    return ParsedImport(
+    return dataclasses.replace(
+        parsed,
         records=tuple(records),
         collections_present=_resolved_collections(records, parsed),
         invalid_count=invalid_count,
         report=report,
-        prefetch_only_ids=parsed.prefetch_only_ids,
-        lists=parsed.lists,
-        preserved_list_names=parsed.preserved_list_names,
+        unresolved_episodes=(),
+    )
+
+
+def resolve_mal_records(parsed: ParsedImport, mal_map: dict[tuple[str, int], frozenset[int]]) -> ParsedImport:
+    """Give MAL-only records their AniList id; records without exactly one match are skipped with a warning."""
+    records = list(parsed.records)
+    report = dict(parsed.report)
+    warnings = list(report.get('warnings') or [])
+    skipped = {'unresolved_mal_id': 0, 'ambiguous_mal_id': 0}
+    for record in parsed.unresolved_mal:
+        matches = mal_map.get((record.media_type, record.mal_id or 0), frozenset())
+        if len(matches) == 1:
+            records.append(dataclasses.replace(record, anilist_id=next(iter(matches))))
+            continue
+        code = 'ambiguous_mal_id' if matches else 'unresolved_mal_id'
+        message = (
+            _('The MyAnimeList ID maps to more than one AniList title and was skipped.')
+            if matches
+            else _('The MyAnimeList ID could not be matched to an AniList title and was skipped.')
+        )
+        skipped[code] += 1
+        add_import_warning(warnings, code, message, {'kind': 'mal_id', 'file': record.origin, 'mal_id': record.mal_id})
+    invalid_count = parsed.invalid_count + sum(skipped.values())
+    report.update(
+        skipped,
+        invalid_count=invalid_count,
+        warnings=warnings,
+        warnings_total=invalid_count,
+        warnings_truncated=invalid_count > len(warnings),
+    )
+    return dataclasses.replace(
+        parsed,
+        records=tuple(records),
+        invalid_count=invalid_count,
+        report=report,
+        unresolved_mal=(),
     )
 
 

@@ -242,6 +242,61 @@ class Episode(models.Model):
         )
 
 
+class AniListMediaType(models.TextChoices):
+    ANIME = 'anime', 'Anime'
+    MANGA = 'manga', 'Manga'
+
+
+class AniListMedia(models.Model):
+    """An anime or manga from AniList; AniList ids are unique across both types."""
+
+    anilist_id = models.IntegerField(unique=True)
+    mal_id = models.IntegerField(null=True, blank=True, db_index=True)
+    media_type = models.CharField(max_length=5, choices=AniListMediaType.choices)
+    format = models.CharField(max_length=10, blank=True)
+    status = models.CharField(max_length=20, blank=True)
+    title_romaji = models.CharField(max_length=500, blank=True)
+    title_english = models.CharField(max_length=500, blank=True)
+    description = models.TextField(blank=True)
+    cover_url = models.URLField(max_length=500, blank=True)
+    banner_url = models.URLField(max_length=500, blank=True)
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    season = models.CharField(max_length=10, blank=True)
+    season_year = models.IntegerField(null=True, blank=True)
+    episodes = models.IntegerField(null=True, blank=True)
+    duration = models.IntegerField(null=True, blank=True)
+    chapters = models.IntegerField(null=True, blank=True)
+    volumes = models.IntegerField(null=True, blank=True)
+    genres = models.JSONField(default=list, blank=True)
+    mean_score = models.IntegerField(null=True, blank=True)
+    is_adult = models.BooleanField(default=False)
+    synced_at = models.DateTimeField()
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def title(self):
+        return self.title_romaji or self.title_english
+
+    @property
+    def subtitle(self):
+        return self.title_english if self.title_english and self.title_english != self.title else ''
+
+    @property
+    def year(self):
+        return self.season_year or (self.start_date.year if self.start_date else None)
+
+    @property
+    def anilist_url(self):
+        return f'https://anilist.co/{self.media_type}/{self.anilist_id}'
+
+    @property
+    def mal_url(self):
+        return f'https://myanimelist.net/{self.media_type}/{self.mal_id}' if self.mal_id else None
+
+
 class EpisodeCredit(models.Model):
     episode = models.OneToOneField(Episode, on_delete=models.CASCADE, related_name='credits')
     cast = models.JSONField(default=list, blank=True)

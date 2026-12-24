@@ -1,11 +1,14 @@
 """ArxMedia backup import provider: pure parsing only (no DB/TMDB access)."""
 
 import json
+from datetime import date
 
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from ...choices import DataTransferFormat, MediaType, TvShowStatus, WatchEntryMediaType
+from media.models import AniListMediaType
+
+from ...choices import AnimeMangaStatus, DataTransferFormat, MediaType, TvShowStatus, WatchEntryMediaType
 from ...import_config import open_import_zip
 from ...import_metadata import _parse_watched_at, _safe_int
 from ...import_records import (
@@ -14,6 +17,7 @@ from ...import_records import (
     RATINGS_COLLECTION,
     WATCH_HISTORY_COLLECTION,
     WATCHLIST_COLLECTION,
+    AnimeMangaRecord,
     ListItemRecord,
     ListRecord,
     ParsedImport,
@@ -23,6 +27,8 @@ from ...import_records import (
     add_import_warning,
 )
 
+ANIME_MANGA_FILE_COLLECTION = 'anime_manga'
+
 ARXMEDIA_ARCHIVE_FILES = {
     f'{collection}.json': collection
     for collection in (
@@ -31,6 +37,7 @@ ARXMEDIA_ARCHIVE_FILES = {
         RATINGS_COLLECTION,
         DROPPED_COLLECTION,
         LISTS_COLLECTION,
+        ANIME_MANGA_FILE_COLLECTION,
     )
 }
 
@@ -177,6 +184,42 @@ def _rating_record(item, index: int, errors: _InvalidRowCounter):
     return RatingRecord(media_type=item.get('media_type', MediaType.MOVIE), tmdb_id=tmdb_id, score=score, rated_at=rated_at)
 
 
+def _anime_manga_backup_record(item, index: int, errors: _InvalidRowCounter):
+    location = {'kind': 'json_item', 'collection': ANIME_MANGA_FILE_COLLECTION, 'index': index}
+    if not isinstance(item, dict):
+        errors.fail('invalid_item', _('The anime or manga item must be an object.'), location)
+        return None
+    media_type = item.get('media_type')
+    status = item.get('status')
+    anilist_id = _safe_int(item.get('anilist_id'))
+    mal_id = _safe_int(item.get('mal_id'))
+    if media_type not in AniListMediaType.values or status not in AnimeMangaStatus.values or not (anilist_id or mal_id):
+        errors.fail('invalid_item', _('The anime or manga item is missing a valid type, status or ID.'), location)
+        return None
+    score = _safe_int(item.get('score'))
+    volumes = _safe_int(item.get('progress_volumes'))
+    return AnimeMangaRecord(
+        media_type=media_type,
+        anilist_id=anilist_id or None,
+        mal_id=mal_id,
+        status=status,
+        progress=max(_safe_int(item.get('progress')) or 0, 0),
+        progress_volumes=max(volumes, 0) if volumes is not None else None,
+        score=score if score and 1 <= score <= 10 else None,
+        started_on=_backup_date(item.get('started_on')),
+        completed_on=_backup_date(item.get('completed_on')),
+        status_at=_parse_watched_at(item.get('source_updated_at')),
+        origin='anime_manga.json',
+    )
+
+
+def _backup_date(value) -> date | None:
+    try:
+        return date.fromisoformat(value) if value else None
+    except (TypeError, ValueError):
+        return None
+
+
 def _list_records(lists, errors: _InvalidRowCounter) -> list[ListRecord]:
     parsed_lists = []
     seen_list_names: set[str] = set()
@@ -321,16 +364,25 @@ def _parse_arxmedia_document(
     records += _collection_records(dropped, _dropped_record, errors)
     records += _collection_records(ratings, _rating_record, errors)
     parsed_lists = _list_records(lists, errors)
+    anime_manga = _read_collection(data, ANIME_MANGA_FILE_COLLECTION, errors)
+    anime_manga_records = _collection_records(anime_manga, _anime_manga_backup_record, errors)
+    resolved = [record for record in anime_manga_records if record.anilist_id]
+    records += resolved
 
     report = _report(
-        tuple(records), errors.count, _unit_count(history, watchlist, ratings, dropped, parsed_lists),
+        tuple(records), errors.count,
+        _unit_count(history, watchlist, ratings, dropped, parsed_lists) + len(anime_manga),
         warnings, len(parsed_lists), data_format,
     )
-    report['media_records_seen'] = len(history) + len(watchlist) + len(ratings) + len(dropped)
+    for media_type in AniListMediaType.values:
+        if count := sum(1 for record in anime_manga_records if record.media_type == media_type):
+            report['summary'][media_type] = count
+    report['media_records_seen'] = len(history) + len(watchlist) + len(ratings) + len(dropped) + len(anime_manga)
     report['list_items_seen'] = sum(len(record.items) for record in parsed_lists)
     return ParsedImport(
         records=tuple(records),
-        collections_present=_present_collections(data, history, watchlist, ratings, dropped, parsed_lists, lists),
+        collections_present=_present_collections(data, history, watchlist, ratings, dropped, parsed_lists, lists)
+        | (set(AniListMediaType.values) if isinstance(data.get(ANIME_MANGA_FILE_COLLECTION), list) else set()),
         invalid_count=errors.count,
         report=report,
         prefetch_only_ids={
@@ -338,6 +390,7 @@ def _parse_arxmedia_document(
             MediaType.TV: _list_item_ids(parsed_lists, MediaType.TV),
         },
         lists=tuple(parsed_lists),
+        unresolved_mal=tuple(record for record in anime_manga_records if not record.anilist_id),
     )
 
 

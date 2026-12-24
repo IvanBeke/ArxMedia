@@ -62,9 +62,13 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'tracking.refresh_released_episode_progress',
         'schedule': 60 * 60,
     },
-    'tracking-dispatch-wetrakr-imports': {
-        'task': 'tracking.dispatch_wetrakr_imports',
+    'tracking-dispatch-api-imports': {
+        'task': 'tracking.dispatch_api_imports',
         'schedule': crontab(minute='*/5'),
+    },
+    'media-refresh-tracked-anilist-media': {
+        'task': 'media.refresh_tracked_anilist_media',
+        'schedule': crontab(hour=4, minute=0),
     },
     'tracking-cleanup-data-transfer-jobs-daily': {
         'task': 'tracking.cleanup_data_transfer_jobs',

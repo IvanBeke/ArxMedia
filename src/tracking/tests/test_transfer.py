@@ -60,7 +60,7 @@ class DataImportExportTests:
         assert job.output_file.name.endswith('.zip')
         assert re.search(r'^exports/[0-9a-f]{32}/arxmedia_export_testuser_\d{4}(_\d{2}){4}(_\w+)?\.zip$', job.output_file.name)
         with job.output_file.open('rb') as export_file, zipfile.ZipFile(export_file) as archive:
-            assert set(archive.namelist()) == {'watch_history.json', 'watchlist.json', 'ratings.json', 'dropped.json', 'lists.json'}
+            assert set(archive.namelist()) == {'watch_history.json', 'watchlist.json', 'ratings.json', 'dropped.json', 'lists.json', 'anime_manga.json'}
             payload = {
                 file_name.removesuffix('.json'): json.loads(archive.read(file_name))
                 for file_name in archive.namelist()
@@ -1046,7 +1046,7 @@ class DataImportExportTests:
     def test_prepare_yamtrack_csv_sets_awaiting_confirmation(self, user, auth_client, user2, tmdb_noop):
         csv_content = self._build_yamtrack_csv([
             {'source': 'tmdb', 'media_type': 'movie', 'media_id': 100, 'status': 'Completed', 'score': '8.4'},
-            {'source': 'mal', 'media_type': 'anime', 'media_id': 999, 'status': 'Completed'},
+            {'source': 'mal', 'media_type': 'movie', 'media_id': 999, 'status': 'Completed'},
         ])
         upload = SimpleUploadedFile('yamtrack.csv', csv_content, content_type='text/csv')
         response = auth_client.post('/api/tracking/data/import/?data_format=csv&source=yamtrack', {'file': upload}, format='multipart')

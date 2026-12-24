@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import ImportModeSelector from '@/components/ImportModeSelector.vue'
-import WetrakrApiPanel from '@/components/WetrakrApiPanel.vue'
-import type { WetrakrStatus } from '@/types/api'
+import ApiImportPanel from '@/components/ApiImportPanel.vue'
+import type { ApiImportProvider, ApiImportStatus } from '@/types/api'
 
 const api = vi.hoisted(() => ({
   getWetrakrStatus: vi.fn(),
@@ -11,32 +11,44 @@ const api = vi.hoisted(() => ({
   syncWetrakr: vi.fn(),
   updateWetrakrSettings: vi.fn(),
   disconnectWetrakr: vi.fn(),
+  getAniListStatus: vi.fn(),
+  authorizeAniList: vi.fn(),
+  confirmAniList: vi.fn(),
+  syncAniList: vi.fn(),
+  updateAniListSettings: vi.fn(),
+  disconnectAniList: vi.fn(),
 }))
 
 vi.mock('@/api', () => ({ trackingAPI: api }))
 
 const schedule = { id: 1, run_at: '06:00', import_mode: 'new_items', next_run_at: null, last_run_at: null, last_error: '' } as const
 
-function connected(overrides: Partial<NonNullable<WetrakrStatus['connection']>> = {}): WetrakrStatus {
+function connected(overrides: Partial<NonNullable<ApiImportStatus['connection']>> = {}): ApiImportStatus {
   return { configured: true, connection: { pending: false, needs_reconnect: false, schedules: [{ ...schedule }], ...overrides } }
 }
 
-async function mountPanel(status: WetrakrStatus) {
-  api.getWetrakrStatus.mockResolvedValue(status)
-  const wrapper = mount(WetrakrApiPanel)
-  await flushPromises()
-  return wrapper
-}
+describe.each([
+  ['wetrakr', 'WeTrakr', 'Wetrakr'],
+  ['anilist', 'AniList', 'AniList'],
+] as const)('ApiImportPanel (%s)', (provider: ApiImportProvider, name, suffix) => {
+  const getStatus = api[`get${suffix}Status`]
+  const confirm = api[`confirm${suffix}`]
+  const sync = api[`sync${suffix}`]
+  const updateSettings = api[`update${suffix}Settings`]
 
-type Panel = Awaited<ReturnType<typeof mountPanel>>
+  async function mountPanel(status: ApiImportStatus) {
+    getStatus.mockResolvedValue(status)
+    const wrapper = mount(ApiImportPanel, { props: { provider } })
+    await flushPromises()
+    return wrapper
+  }
 
-function button(wrapper: Panel, text: string) {
-  const found = wrapper.findAll('button').find((item) => item.text() === text)
-  if (!found) throw new Error(`No "${text}" button`)
-  return found
-}
+  function button(wrapper: Awaited<ReturnType<typeof mountPanel>>, text: string) {
+    const found = wrapper.findAll('button').find((item) => item.text() === text)
+    if (!found) throw new Error(`No "${text}" button`)
+    return found
+  }
 
-describe('WetrakrApiPanel', () => {
   beforeEach(() => {
     Object.values(api).forEach((mock) => mock.mockReset())
   })
@@ -44,11 +56,11 @@ describe('WetrakrApiPanel', () => {
   it('offers to connect when there is no connection', async () => {
     const wrapper = await mountPanel({ configured: true, connection: null })
 
-    expect(button(wrapper, 'Connect WeTrakr').exists()).toBe(true)
+    expect(button(wrapper, `Connect ${name}`).exists()).toBe(true)
   })
 
   it('offers all three import modes and confirms the chosen setup', async () => {
-    api.confirmWetrakr.mockResolvedValue({ id: 7 })
+    confirm.mockResolvedValue({ id: 7 })
     const wrapper = await mountPanel(connected({ pending: true, schedules: [] }))
 
     const modes = wrapper.getComponent(ImportModeSelector).findAll('[role="radio"]')
@@ -57,19 +69,19 @@ describe('WetrakrApiPanel', () => {
     await button(wrapper, 'Import').trigger('click')
     await flushPromises()
 
-    expect(api.confirmWetrakr).toHaveBeenCalledWith({ frequency: 'once', run_at: '03:00', import_mode: 'mirror_imported_set' })
+    expect(confirm).toHaveBeenCalledWith({ frequency: 'once', run_at: '03:00', import_mode: 'mirror_imported_set' })
     expect(wrapper.emitted('started')).toEqual([[{ id: 7 }]])
   })
 
   it('syncs now with the chosen mode', async () => {
-    api.syncWetrakr.mockResolvedValue({ id: 8 })
+    sync.mockResolvedValue({ id: 8 })
     const wrapper = await mountPanel(connected())
 
     await button(wrapper, 'Sync now').trigger('click')
     await button(wrapper, 'Import').trigger('click')
     await flushPromises()
 
-    expect(api.syncWetrakr).toHaveBeenCalledWith('update_existing')
+    expect(sync).toHaveBeenCalledWith('update_existing')
   })
 
   it('saves added times and blocks duplicates', async () => {
@@ -86,7 +98,7 @@ describe('WetrakrApiPanel', () => {
     await button(wrapper, 'Save').trigger('click')
     await flushPromises()
 
-    expect(api.updateWetrakrSettings).toHaveBeenCalledWith({
+    expect(updateSettings).toHaveBeenCalledWith({
       schedules: [
         { id: 1, run_at: '06:00', import_mode: 'new_items' },
         { run_at: '22:00', import_mode: 'update_existing' },
@@ -97,6 +109,15 @@ describe('WetrakrApiPanel', () => {
   it('offers only reconnect and disconnect once access expired', async () => {
     const wrapper = await mountPanel(connected({ needs_reconnect: true }))
 
-    expect(wrapper.findAll('button').map((item) => item.text())).toEqual(['Connect WeTrakr', 'Disconnect'])
+    expect(wrapper.findAll('button').map((item) => item.text())).toEqual([`Connect ${name}`, 'Disconnect'])
+  })
+
+  it('shows the token expiry, revoke link and overwrite note only for AniList', async () => {
+    const wrapper = await mountPanel(connected({ access_expires_at: '2027-12-01T10:00:00Z' }))
+    const isAniList = provider === 'anilist'
+
+    expect(wrapper.text().includes('Access expires on December 1, 2027.')).toBe(isAniList)
+    expect(wrapper.text().includes('Imports overwrite status changes made here.')).toBe(isAniList)
+    expect(wrapper.find('a[href="https://anilist.co/settings/apps"]').exists()).toBe(isAniList)
   })
 })

@@ -212,83 +212,10 @@ function genresText(item: MovieRowItem) {
 }
 </script>
 
+<style scoped src="../assets/menuControls.css"></style>
+<style scoped src="../assets/rowControls.css"></style>
+
 <style scoped>
-.control-menu {
-  position: relative;
-}
-
-.control-menu[open] {
-  z-index: 80;
-}
-
-.control-panel {
-  position: absolute;
-  z-index: 60;
-  margin-top: 0.35rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--bg-surface-200);
-  background: var(--bg-surface-100);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34);
-}
-
-.control-option {
-  width: 100%;
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  text-align: left;
-  font-size: 0.8125rem;
-  border-radius: 0.5rem;
-  padding: 0.5rem 0.6rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.control-option:hover {
-  background: var(--bg-surface-200);
-  color: var(--text-primary);
-}
-
-.control-option-danger {
-  color: var(--text-secondary);
-}
-
-.control-option-danger:hover,
-.control-option-danger:focus-visible {
-  color: var(--text-primary);
-}
-
-.row-pill-trigger {
-  list-style: none;
-  min-height: 1.8rem;
-  border: 1px solid var(--bg-surface-200);
-  background: var(--bg-surface-200);
-  border-radius: 0.45rem;
-  color: var(--text-secondary);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.25rem 0.55rem;
-  font-size: 0.82rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.row-pill-trigger::-webkit-details-marker {
-  display: none;
-}
-
-.menu-panel {
-  margin-top: 0.2rem;
-}
-
-.row-pill-trigger:hover,
-.row-pill-trigger:focus-visible {
-  background: color-mix(in srgb, var(--brand-500) 14%, var(--bg-surface-200));
-  color: var(--text-primary);
-}
-
 .show-meta-row {
   display: flex;
   justify-content: space-between;
@@ -304,24 +231,4 @@ function genresText(item: MovieRowItem) {
   gap: 0.45rem;
   flex-shrink: 0;
 }
-
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 0.45rem;
-  padding: 0.28rem 0.5rem;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  border: 1px solid transparent;
-}
-
-.status-default { background: var(--bg-surface-200); color: var(--text-secondary); border-color: var(--bg-surface-300); }
-.status-watched {
-  background: color-mix(in srgb, #86efac 18%, var(--bg-surface-100));
-  color: var(--text-secondary);
-  border-color: color-mix(in srgb, #22c55e 40%, var(--bg-surface-300));
-}
-.status-dropped { background: color-mix(in srgb, var(--action-danger) 14%, var(--bg-surface-100)); color: var(--text-secondary); border-color: color-mix(in srgb, var(--action-danger) 45%, var(--bg-surface-300)); }
 </style>

@@ -1,8 +1,17 @@
 import { DATA_TRANSFER_FORMAT, MEDIA_TYPE } from '@/constants/tracking'
 import { useI18n } from '@/i18n'
 import type {
+  AniListDetail,
+  AniListMediaType,
+  AniListSearchResponse,
+  AnimeMangaEntry,
+  AnimeMangaStats,
+  AnimeMangaStatus,
   ApiError,
+  ApiImportConnection,
   ApiImportSettings,
+  ApiImportSettingsPayload,
+  ApiImportStatus,
   ArrItemState,
   ArrOptions,
   ArrRemovePayload,
@@ -55,9 +64,6 @@ import type {
   WatchEntry,
   WatchedEpisode,
   WatchCountStats,
-  WetrakrConnection,
-  WetrakrSettingsPayload,
-  WetrakrStatus,
   WatchTimeStats,
   YearsStats,
   WatchRegion,
@@ -139,6 +145,7 @@ export const statsAPI = {
   getMonthly: (username: string, year?: number) => api.get<MonthlyStats>(statsPath(username, 'monthly'), { params: { year } }),
   getYears: (username: string) => api.get<YearsStats>(statsPath(username, 'years')),
   getHabits: (username: string) => api.get<HabitsStats>(statsPath(username, 'habits')),
+  getAnimeManga: (username: string) => api.get<AnimeMangaStats>(statsPath(username, 'anime-manga')),
 }
 
 export const authAPI = {
@@ -194,6 +201,9 @@ export const mediaAPI = {
   getPerson: (id: string | number) => api.get<PersonDetail>('/media/people/' + id + '/'),
   getPersonCredits: (id: string | number) => api.get<PersonCombinedCredits>('/media/people/' + id + '/credits/'),
   getPersonExternalIds: (id: string | number) => api.get<ExternalIds>('/media/people/' + id + '/external-ids/'),
+  searchAniList: (q: string, type: AniListMediaType, page = 1) => api.get<AniListSearchResponse>('/media/anilist/search/', { params: { q, type, page } }),
+  getAniList: (id: string | number, options: RequestOptions = {}) => api.get<AniListDetail>('/media/anilist/' + id + '/', options),
+  refreshAniList: (id: string | number) => api.post<AniListDetail>('/media/anilist/' + id + '/refresh/', {}),
 }
 
 type HistoryPayload = {
@@ -261,13 +271,24 @@ export const trackingAPI = {
     api.post<DataTransferJob>('/tracking/data/jobs/' + jobId + '/confirm/', { import_mode: importMode }),
   cancelJobImport: (jobId: string | number) => api.post<DataTransferJob>('/tracking/data/jobs/' + jobId + '/cancel/', {}),
   deleteExportFile: (jobId: string | number) => api.delete<DataTransferJob>('/tracking/data/jobs/' + jobId + '/file/'),
-  getWetrakrStatus: () => api.get<WetrakrStatus>('/tracking/wetrakr/status/'),
+  getAnimeManga: (params?: QueryParams, options: RequestOptions = {}) =>
+    api.get<PaginatedResponse<AnimeMangaEntry>>('/tracking/anime-manga/', { params, ...options }),
+  setAnimeMangaStatus: (anilistId: number, status: AnimeMangaStatus) => api.put<AnimeMangaEntry>('/tracking/anime-manga/' + anilistId + '/', { status }),
+  removeAnimeManga: (anilistId: number) => api.delete<void>('/tracking/anime-manga/' + anilistId + '/'),
+  getWetrakrStatus: () => api.get<ApiImportStatus>('/tracking/wetrakr/status/'),
   authorizeWetrakr: () => api.post<{ authorize_url: string }>('/tracking/wetrakr/authorize/', {}),
   confirmWetrakr: (payload: ApiImportSettings) =>
     api.post<DataTransferJob>('/tracking/wetrakr/confirm/', payload.frequency === 'once' ? { ...payload, run_at: undefined } : payload),
   syncWetrakr: (importMode: DataImportMode) => api.post<DataTransferJob>('/tracking/wetrakr/sync/', { import_mode: importMode }),
-  updateWetrakrSettings: (payload: WetrakrSettingsPayload) => api.patch<WetrakrConnection>('/tracking/wetrakr/settings/', payload),
+  updateWetrakrSettings: (payload: ApiImportSettingsPayload) => api.patch<ApiImportConnection>('/tracking/wetrakr/settings/', payload),
   disconnectWetrakr: () => api.delete<void>('/tracking/wetrakr/connection/'),
+  getAniListStatus: () => api.get<ApiImportStatus>('/tracking/anilist/status/'),
+  authorizeAniList: () => api.post<{ authorize_url: string }>('/tracking/anilist/authorize/', {}),
+  confirmAniList: (payload: ApiImportSettings) =>
+    api.post<DataTransferJob>('/tracking/anilist/confirm/', payload.frequency === 'once' ? { ...payload, run_at: undefined } : payload),
+  syncAniList: (importMode: DataImportMode) => api.post<DataTransferJob>('/tracking/anilist/sync/', { import_mode: importMode }),
+  updateAniListSettings: (payload: ApiImportSettingsPayload) => api.patch<ApiImportConnection>('/tracking/anilist/settings/', payload),
+  disconnectAniList: () => api.delete<void>('/tracking/anilist/connection/'),
 }
 
 export const integrationsAPI = {

@@ -1,0 +1,94 @@
+.filter-controls {
+  position: relative;
+  z-index: 30;
+  overflow: visible;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bg-surface-100) 92%, white 8%), var(--bg-surface-100));
+}
+
+.chip {
+  border: 1px solid var(--filter-chip-border);
+  background: var(--filter-chip-bg);
+  color: var(--filter-chip-text);
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  line-height: 1;
+  padding: 0.45rem 0.75rem;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.chip:hover {
+  background: var(--filter-chip-bg-hover);
+  color: var(--filter-chip-text-hover);
+}
+
+.chip-active {
+  background: var(--filter-chip-active-bg);
+  color: var(--filter-chip-active-text);
+  border-color: var(--filter-chip-active-border);
+}
+
+.chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--filter-chip-border);
+  background: var(--filter-chip-bg);
+  color: var(--filter-chip-text);
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  line-height: 1;
+  padding: 0.45rem 0.75rem;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.chip-toggle[data-on='true'] {
+  background: var(--filter-chip-active-bg);
+  color: var(--filter-chip-active-text);
+  border-color: var(--filter-chip-active-border);
+}
+
+.chip-toggle:hover {
+  background: var(--filter-chip-bg-hover);
+  color: var(--filter-chip-text-hover);
+}
+
+.control-trigger {
+  list-style: none;
+  min-height: 2.5rem;
+  border: 1px solid var(--bg-surface-200);
+  background: var(--bg-surface-100);
+  border-radius: 0.625rem;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  min-width: 11rem;
+  cursor: pointer;
+}
+
+.direction-trigger {
+  min-width: 6.5rem;
+  justify-content: center;
+  text-transform: lowercase;
+}
+
+.control-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.control-count {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.6875rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--filter-chip-active-text);
+  background: var(--filter-chip-active-bg);
+  border: 1px solid var(--filter-chip-active-border);
+}

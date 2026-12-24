@@ -5,6 +5,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from django.utils import timezone
 
+from tracking.api_imports import has_active_job
 from tracking.fields import decrypt_text, encrypt_text
 from tracking.import_engine import apply_imported_lists, apply_item_records, delete_missing_rows
 from tracking.models import (
@@ -15,11 +16,11 @@ from tracking.models import (
     WatchEntry,
     WetrakrConnection,
 )
-from tracking.tasks import dispatch_wetrakr_imports, run_manual_import, run_one_time_import, run_scheduled_import
+from tracking.tasks import dispatch_api_imports, run_manual_import, run_one_time_import, run_scheduled_import
 from tracking.tasks import wetrakr as tasks
 from tracking.tasks.providers.wetrakr_api import parse_wetrakr_api_snapshot
 from tracking.wetrakr_api import FAVORITES, RATINGS, SYNC_GROUPS, TRACKING, TokenSet, WetrakrAuthError, WetrakrError
-from tracking.wetrakr_sync import compute_next_run, has_active_job, plan_sync, resolve_pending
+from tracking.wetrakr_sync import compute_next_run, plan_sync, resolve_pending
 
 pytestmark = pytest.mark.django_db
 
@@ -138,7 +139,7 @@ class TestConnect:
                 f'{URL}confirm/', {'frequency': 'once', 'import_mode': 'update_existing'}, format='json'
             )
 
-        job_id, access, _ = queued['tracking.run_one_time_import'].call_args.args
+        job_id, access, *_ = queued['tracking.run_one_time_import'].call_args.args
         assert response.status_code == 202
         assert (job_id, decrypt_text(access)) == (response.data['id'], 'stored-access')
         assert not WetrakrConnection.objects.exists()
@@ -222,7 +223,7 @@ class TestSyncNow:
             user=user, job_type='import', source='wetrakr', data_format='zip', status='awaiting_confirmation'
         )
 
-        assert not has_active_job(user)
+        assert not has_active_job(user, 'wetrakr')
 
 
 class TestRuns:
@@ -234,7 +235,7 @@ class TestRuns:
         _connection(user2, needs_reconnect=True)
         _schedule(user2, next_run_at=past)
 
-        assert dispatch_wetrakr_imports()['queued'] == 1
+        assert dispatch_api_imports()['queued'] == 1
 
         queued['tracking.run_scheduled_import'].assert_called_once_with(due.id)
 
@@ -242,7 +243,7 @@ class TestRuns:
         connection = _connection(user, pending=True)
         WetrakrConnection.objects.filter(id=connection.id).update(updated_at=timezone.now() - timedelta(hours=2))
 
-        dispatch_wetrakr_imports()
+        dispatch_api_imports()
 
         assert not WetrakrConnection.objects.exists()
         wetrakr.revoke.assert_called_once()

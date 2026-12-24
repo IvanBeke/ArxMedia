@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 import { statsAPI } from '@/api'
+import { animeMangaStats } from '@/test-support/animeManga'
 import type { HabitsStats, LibraryStats, MonthlyStats, RatingStats, WatchCountStats, WatchTimeStats, YearsStats } from '@/types/api'
 
 export function ratingStats(overrides: Partial<RatingStats> = {}): RatingStats {
@@ -68,5 +69,6 @@ export function mockStatsAPI() {
     monthly: vi.spyOn(statsAPI, 'getMonthly').mockResolvedValue(monthlyStats()),
     years: vi.spyOn(statsAPI, 'getYears').mockResolvedValue(yearsStats()),
     habits: vi.spyOn(statsAPI, 'getHabits').mockResolvedValue(habitsStats()),
+    animeManga: vi.spyOn(statsAPI, 'getAnimeManga').mockResolvedValue(animeMangaStats()),
   }
 }

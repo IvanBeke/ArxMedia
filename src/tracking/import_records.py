@@ -6,7 +6,7 @@ an ``origin`` label (file name or section) used only for reporting.
 """
 
 import dataclasses
-from datetime import datetime
+from datetime import date, datetime
 
 from .choices import MediaType, WatchEntryMediaType
 
@@ -24,6 +24,8 @@ WATCHLIST_COLLECTION = 'watchlist'
 RATINGS_COLLECTION = 'ratings'
 DROPPED_COLLECTION = 'dropped'
 LISTS_COLLECTION = 'lists'
+ANIME_COLLECTION = 'anime'
+MANGA_COLLECTION = 'manga'
 
 
 def _dt_key(value: datetime | None) -> str:
@@ -122,7 +124,25 @@ class ListRecord:
     items: tuple[ListItemRecord, ...] = ()
 
 
-ImportRecord = WatchEntryRecord | StatusRecord | RatingRecord
+@dataclasses.dataclass(frozen=True)
+class AnimeMangaRecord:
+    media_type: str  # AniListMediaType: anime | manga
+    anilist_id: int | None  # None while only the MAL id is known
+    status: str  # AnimeMangaStatus
+    mal_id: int | None = None
+    progress: int = 0
+    progress_volumes: int | None = None  # None when the source does not track volumes
+    score: int | None = None
+    started_on: date | None = None
+    completed_on: date | None = None
+    status_at: datetime | None = None
+    origin: str = ''
+
+    def sort_key(self) -> tuple:
+        return (3, self.media_type, self.anilist_id or 0, _dt_key(self.status_at), self.progress)
+
+
+ImportRecord = WatchEntryRecord | StatusRecord | RatingRecord | AnimeMangaRecord
 
 
 @dataclasses.dataclass(frozen=True)
@@ -138,6 +158,8 @@ class ParsedImport:
     unresolved_episodes: tuple[UnresolvedEpisodeRecord, ...] = ()
     show_ids_for_metadata: frozenset[int] = dataclasses.field(default_factory=frozenset)
     preserved_list_names: frozenset[str] = frozenset()  # casefolded; present at the source but unreadable, so mirroring keeps them
+    anilist_media: dict[int, dict] = dataclasses.field(default_factory=dict)  # catalog data supplied by the source
+    unresolved_mal: tuple[AnimeMangaRecord, ...] = ()
 
     def sorted_records(self) -> tuple[ImportRecord, ...]:
         return tuple(sorted(self.records, key=lambda record: record.sort_key()))
@@ -151,6 +173,9 @@ class ParsedImport:
     def ratings(self) -> tuple[RatingRecord, ...]:
         return tuple(record for record in self.records if isinstance(record, RatingRecord))
 
+    def anime_manga(self) -> tuple[AnimeMangaRecord, ...]:
+        return tuple(record for record in self.records if isinstance(record, AnimeMangaRecord))
+
     def unique_media_ids(self) -> dict[str, set[int]]:
         ids: dict[str, set[int]] = {
             MediaType.MOVIE: set(self.prefetch_only_ids.get(MediaType.MOVIE, ())),
@@ -158,6 +183,8 @@ class ParsedImport:
         }
         for record in self.records:
             media_type: str
+            if isinstance(record, AnimeMangaRecord):
+                continue
             if isinstance(record, WatchEntryRecord):
                 media_type = MediaType.TV if record.media_type == WatchEntryMediaType.EPISODE else MediaType.MOVIE
             else:
@@ -169,6 +196,8 @@ class ParsedImport:
     def touched_item_keys(self) -> set[tuple[str, str, int]]:
         keys = set()
         for record in self.records:
+            if isinstance(record, AnimeMangaRecord):
+                continue
             kind, media_type, tmdb_id = record.item_key
             media = MediaType.TV if (kind, media_type) == ('watch_entry', 'episode') else media_type
             keys.add((kind, media, tmdb_id))

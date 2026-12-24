@@ -116,14 +116,24 @@ describe('ProfileStatsView', () => {
     expect(wrapper.findAll('section').map((section) => section.get('h2').text())).toEqual([
       'Status breakdown', 'Watch time breakdown', 'Rating distribution', 'Library by type',
       'Watched movies by day', 'Watched episodes by day', 'Watched movies by time', 'Watched episodes by time',
+      'Anime & Manga',
     ])
+  })
+
+  it('shows anime and manga totals and the score distribution', async () => {
+    const { wrapper } = await mountView()
+
+    const anime = wrapper.get('[data-testid="stats-anime"]')
+    expect(anime.findAll('dd').map((value) => value.text())).toEqual(['0', '0', '2', '0', '0', '0', '36', '2h 30m', '8'])
+    expect(anime.findAll('li')).toHaveLength(10)
+    expect(wrapper.get('[data-testid="stats-manga"]').text()).toContain('Nothing tracked yet.')
   })
 
   it('renders the watched-by-day and watched-by-time charts for movies and episodes', async () => {
     const { wrapper } = await mountView()
     const sections = wrapper.findAll('section')
 
-    expect(sections.slice(4).map((section) => section.get('h2').text())).toEqual([
+    expect(sections.slice(4, 8).map((section) => section.get('h2').text())).toEqual([
       'Watched movies by day', 'Watched episodes by day', 'Watched movies by time', 'Watched episodes by time',
     ])
 
@@ -144,7 +154,7 @@ describe('ProfileStatsView', () => {
   it('gives each by-time chart a full row and keeps the by-day charts side by side', async () => {
     const { wrapper } = await mountView()
 
-    const spansFullRow = wrapper.findAll('section').slice(4).map((section) => section.classes().includes('lg:col-span-2'))
+    const spansFullRow = wrapper.findAll('section').slice(4, 8).map((section) => section.classes().includes('lg:col-span-2'))
     expect(spansFullRow).toEqual([false, false, true, true])
   })
 

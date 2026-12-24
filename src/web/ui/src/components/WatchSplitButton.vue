@@ -18,8 +18,8 @@
         type="button"
         class="inline-flex items-center h-9 px-2.5 py-2 rounded-r-md border transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         :class="[chevronVisualClass, dividerClass]"
-        :title="t('watch_options')"
-        :aria-label="t('watch_options')"
+        :title="menuLabel || t('watch_options')"
+        :aria-label="menuLabel || t('watch_options')"
         aria-haspopup="menu"
         :aria-expanded="menuOpen"
         :disabled="disabled || loading"
@@ -35,16 +35,18 @@
       class="absolute left-0 mt-1 min-w-[180px] bg-surface border border-surface-200 rounded-md shadow-lg z-50 p-1"
       role="menu"
     >
-      <button
-        v-for="opt in dateOptions"
-        :key="opt.value"
-        type="button"
-        class="block w-full px-3 py-2 text-left text-sm text-muted hover:bg-surface-200 hover:text-primary transition-colors rounded"
-        role="menuitem"
-        @click="selectOption(opt.value)"
-      >
-        {{ opt.label }}
-      </button>
+      <slot name="menu">
+        <button
+          v-for="opt in dateOptions"
+          :key="opt.value"
+          type="button"
+          class="block w-full px-3 py-2 text-left text-sm text-muted hover:bg-surface-200 hover:text-primary transition-colors rounded"
+          role="menuitem"
+          @click="selectOption(opt.value)"
+        >
+          {{ opt.label }}
+        </button>
+      </slot>
       <div v-if="$slots.menuFooter" class="border-t border-surface-200 mt-1 pt-1">
         <slot name="menuFooter" />
       </div>
@@ -66,10 +68,11 @@ const props = withDefaults(defineProps<{
   releaseDate?: string
   titleText?: string
   groupLabel?: string
+  menuLabel?: string
   disabled?: boolean
   loading?: boolean
 }>(), {
-  active: false, variant: 'default', releaseDate: '', titleText: '', groupLabel: '', disabled: false, loading: false,
+  active: false, variant: 'default', releaseDate: '', titleText: '', groupLabel: '', menuLabel: '', disabled: false, loading: false,
 })
 
 const emit = defineEmits<{
@@ -112,7 +115,11 @@ function selectOption(option: WatchedAtOption) {
   emit('select', option)
 }
 
-onClickOutside(rootRef, () => {
+function closeMenu() {
   menuOpen.value = false
-})
+}
+
+onClickOutside(rootRef, closeMenu)
+
+defineExpose({ toggleMenu: () => { menuOpen.value = !menuOpen.value }, closeMenu })
 </script>

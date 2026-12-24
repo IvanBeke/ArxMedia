@@ -46,7 +46,7 @@
               </select>
             </div>
 
-            <WetrakrApiPanel v-show="wetrakrSource === 'api'" @active="wetrakrSource = 'api'" @started="followJob" />
+            <ApiImportPanel v-show="wetrakrSource === 'api'" provider="wetrakr" @active="wetrakrSource = 'api'" @started="followJob" />
 
             <div v-show="wetrakrSource === 'zip'" class="space-y-2">
               <label class="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-surface-200 bg-surface px-3 py-2 text-sm transition-colors hover:border-brand-500/60 hover:bg-surface-200">
@@ -68,6 +68,11 @@
             <div v-show="wetrakrSource === 'zip'" class="mt-3">
               <button type="button" class="btn-primary text-sm" :disabled="!wetrakrFileName" @click="startWetrakrImport">{{ t('data_transfer_upload_zip') }}</button>
             </div>
+          </div>
+
+          <div class="rounded-lg border border-surface-200 bg-surface-100 p-4">
+            <h3 class="text-primary font-medium mb-2">AniList</h3>
+            <ApiImportPanel provider="anilist" @started="followJob" />
           </div>
 
           <div class="rounded-lg border border-surface-200 bg-surface-100 p-4">
@@ -233,7 +238,7 @@
           <p class="text-sm text-secondary">{{ t('data_transfer_items_found') }}</p>
           <p class="text-lg text-primary font-semibold">{{ modalSummary.total }}</p>
           <p class="text-xs text-muted mt-1">
-            {{ t('data_transfer_summary_breakdown', modalSummary) }}
+            {{ t('data_transfer_summary_breakdown', modalSummary) }}<template v-for="type in modalAnimeMangaTypes" :key="type.type"> | {{ t(`anilist_type_${type.type}`) }}: {{ type.count }}</template>
           </p>
         </div>
 
@@ -343,7 +348,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { trackingAPI } from '@/api'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ImportModeSelector from '@/components/ImportModeSelector.vue'
-import WetrakrApiPanel from '@/components/WetrakrApiPanel.vue'
+import ApiImportPanel from '@/components/ApiImportPanel.vue'
 import { DATA_IMPORT_MODE, DATA_TRANSFER_FORMAT, DATA_TRANSFER_STATUS } from '@/constants/tracking'
 import { formatDateTimeByLocale, useI18n, type MessageKey } from '@/i18n'
 import { usePageTitle } from '@/composables/usePageTitle'
@@ -422,6 +427,9 @@ const warningDefinitions: Record<string, { label: MessageKey; detail: MessageKey
   ambiguous_episode_parent: { label: 'data_transfer_warning_ambiguous_parent_label', detail: 'data_transfer_warning_ambiguous_parent_detail' },
   files_failed: { label: 'data_transfer_warning_files_failed_label', detail: 'data_transfer_warning_files_failed_detail' },
   metadata_errors: { label: 'data_transfer_warning_metadata_errors_label', detail: 'data_transfer_warning_metadata_errors_detail' },
+  skipped_unsupported_source: { label: 'data_transfer_warning_unsupported_source_label', detail: 'data_transfer_warning_unsupported_source_detail' },
+  unresolved_mal_id: { label: 'data_transfer_warning_unresolved_mal_label', detail: 'data_transfer_warning_unresolved_mal_detail' },
+  ambiguous_mal_id: { label: 'data_transfer_warning_ambiguous_mal_label', detail: 'data_transfer_warning_ambiguous_mal_detail' },
 }
 
 const sevenDaysAgo = computed(() => nowEpochMs() - 7 * 24 * 60 * 60 * 1000)
@@ -461,6 +469,9 @@ const modalSummary = computed(() => {
   }
 })
 const modalJob = computed(() => jobs.value.find((item) => item.id === modalJobId.value) || null)
+const modalAnimeMangaTypes = computed(() => (['anime', 'manga'] as const)
+  .map((type) => ({ type, count: Number(modalJob.value?.metadata?.summary?.[type] || 0) }))
+  .filter(({ count }) => count))
 const modalIsFinished = computed(() => modalJob.value?.status === DATA_TRANSFER_STATUS.DONE || modalJob.value?.status === DATA_TRANSFER_STATUS.FAILED)
 const finishedReport = computed<DataTransferReport>(() => modalJob.value?.metadata?.report || modalJob.value?.metadata || {})
 const finishedResultSummary = computed(() => {
@@ -526,6 +537,14 @@ const finishedCollections = computed(() => {
       found: Number(summary?.lists || 0),
       deleted: Number(deleted?.lists || 0),
     },
+    ...(['anime', 'manga'] as const)
+      .filter((type) => summary?.[type] !== undefined || deleted?.[type] !== undefined)
+      .map((type) => ({
+        label: t(`anilist_type_${type}`),
+        description: t(`data_transfer_collection_${type}_desc`),
+        found: Number(summary?.[type] || 0),
+        deleted: Number(deleted?.[type] || 0),
+      })),
   ]
 })
 const finishedFiles = computed<DataTransferFileReport[]>(() => Array.isArray(finishedReport.value.files) ? finishedReport.value.files : [])
@@ -562,7 +581,7 @@ const finishedWarningDetails = computed(() => {
 function humanWarningCode(code: string | undefined) {
   if (!code) return t('data_transfer_warning_default_label')
   const title = String(code).replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
-  return title.replace('Tmdb', 'TMDB')
+  return title.replace('Tmdb', 'TMDB').replace('Mal Id', 'MAL ID')
 }
 
 function formatWarningLocation(location: DataTransferWarning['location'] = {}) {
@@ -589,6 +608,7 @@ function stageLabel(job: DataTransferJob) {
   if (job.status !== 'processing') return ''
   const stage = job.metadata?.pipeline?.stage
   if (stage === 'resolving_episodes') return t('data_transfer_stage_resolving')
+  if (stage === 'resolving_anilist_ids') return t('data_transfer_stage_resolving_anilist')
   if (stage === 'finalizing') return t('data_transfer_stage_finalizing')
   return t('data_transfer_stage_importing')
 }
@@ -616,7 +636,7 @@ async function pollJob(jobId: number) {
       updateJob(status)
       // API imports confirm themselves, so their awaiting state is only passed through.
       const awaitsUser = status?.status === DATA_TRANSFER_STATUS.AWAITING_CONFIRMATION
-        && !(status.source === 'wetrakr' && status.data_format === 'json')
+        && !((status.source === 'wetrakr' || status.source === 'anilist') && status.data_format === 'json')
       if (
         awaitsUser
         || status?.status === DATA_TRANSFER_STATUS.DONE
@@ -844,6 +864,7 @@ function humanStatus(value: DataTransferStatus | undefined) {
 
 function humanValue(value: string | undefined) {
   const labels: Record<string, string> = {
+    anilist: 'AniList',
     arxmedia: 'ArxMedia',
     trakt: 'Trakt',
     wetrakr: 'WeTrakr',

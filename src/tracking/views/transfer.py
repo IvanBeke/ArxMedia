@@ -47,13 +47,16 @@ def _validated_upload(request):
 
 def _validated_import_source(request) -> tuple[str, tuple[str, ...]]:
     source = (request.query_params.get('source') or '').strip().lower()
-    supported_sources = supported_import_sources()
+    # Sources that only read an API have nothing to upload.
+    uploadable = [
+        name for name in supported_import_sources()
+        if set(expected_formats_for_source(name) or ()) - {DataTransferFormat.JSON}
+    ]
     if not source:
-        raise ValidationError({'source': _('source is required (%(sources)s).') % {'sources': ', '.join(supported_sources)}})
-    expected_formats = expected_formats_for_source(source)
-    if expected_formats is None:
-        raise ValidationError({'source': _('source must be %(sources)s') % {'sources': ', '.join(supported_sources)}})
-    return source, expected_formats
+        raise ValidationError({'source': _('source is required (%(sources)s).') % {'sources': ', '.join(uploadable)}})
+    if source not in uploadable:
+        raise ValidationError({'source': _('source must be %(sources)s') % {'sources': ', '.join(uploadable)}})
+    return source, expected_formats_for_source(source) or ()
 
 
 class DataImportView(generics.CreateAPIView):

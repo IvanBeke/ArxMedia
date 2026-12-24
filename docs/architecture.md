@@ -74,7 +74,8 @@ What "good work" means for this project.
 - UI routes (all lazy-loaded; `/`, `/login`, `/register`, `/offline` are public, everything else requires auth):
   - `/`, `/dashboard`, `/search`, `/watchlist`, `/history`, `/calendar`, `/notifications`, `/settings`, `/offline`
   - `/login`, `/register`
-  - `/my-shows`, `/my-movies`
+  - `/my-shows`, `/my-movies`, `/my-anime`, `/my-manga`
+  - `/anime/:id`, `/manga/:id`
   - `/movies/:id`, `/tv/:id`, `/tv/:id/season/:seasonNumber`, `/tv/:id/season/:seasonNumber/episode/:episodeNumber`
   - `/people/:id`
   - `/lists`, `/lists/:id`
@@ -112,6 +113,7 @@ Stats live in their own app (`src/stats/`, mounted at `/api/stats/`). `StatsView
 - `monthly/` (`monthly.py`, 1 query): `year` and `months`, January to December of `?year=YYYY` (the current year by default) as `{month, movie_minutes, episode_minutes}`; entries with an unknown watch date are excluded
 - `years/` (`years.py`, 1 query): `current_year` and `earliest_year` (the year of the first dated watch entry, null without any); the range the stats page lets you browse by year
 - `habits/` (`habits.py`, 2 queries): per entry type (`movie`, `episode`), `weekdays` (7 counts, Monday first) and `hours` (24 counts, 0-23) in the server timezone; entries with an unknown watch date are excluded
+- `anime-manga/` (`anime_manga.py`, 1 query): per type (`anime`, `manga`), `total`, `statuses`, `average_score` and `score_distribution`; anime adds `episodes` and `minutes` (progress times duration), manga adds `chapters` and `volumes`
 
 `monthly/`'s `year` must be a whole number between 1900 and 2999, otherwise the answer is `400` with a `year` error. The profile page summary requests `watch-count/`, `watch-time/` and `ratings/`; the stats page requests every section and renders each one as its own request settles. The History page header requests `watch-count/` for the signed-in user once and again after an entry is removed, so the history endpoint itself returns only the list. Query counts are pinned by `src/stats/tests/test_query_counts.py`.
 
@@ -126,15 +128,16 @@ Stats live in their own app (`src/stats/`, mounted at `/api/stats/`). `StatsView
 - TMDB API required for all media search/trending/popular and catalog synchronization
 - TVMaze API provides optional TV schedule and runtime enrichment during catalog synchronization
 - Redis 7 caches TMDB responses for 7 days and TVMaze responses for 24 hours — optional
+- AniList GraphQL API (`src/media/anilist.py`) is the anime and manga catalog, separate from TMDB; searches are cached for 1 hour and detail pages for 24 hours. AniList's terms forbid tracker services; its co-founder TehNut allowed self-hosted instances ([Yamtrack #493](https://github.com/FuzzyGrim/Yamtrack/issues/493)), so AniList support is for self-hosted instances and a public instance is the host's responsibility
 
 ## API reference
 
 All API routes require an authenticated session except `POST /api/auth/register/` and `POST /api/auth/login/`. Responses are paginated with `count`, `next`, `previous`, `results` (PAGE_SIZE=20) unless noted. Rate limits (per user unless noted): anon 60/min, authenticated 300/min, login 10/min, register 5/min, import 20/hour, export 10/hour, metadata refresh 60/hour.
 
 - Auth (`/api/auth/`): `register/`, `login/`, `logout/`, `me/` (GET/PATCH), `me/avatar/` (PUT/DELETE), `users/search/?q=`, `users/<username>/`, `users/<username>/activity/`, `users/<username>/followers/`, `users/<username>/following/`, `users/<username>/follow/`, `password/change/`
-- Media (`/api/media/`): `genres/`, `watch-regions/` (countries TMDB has watch provider data for, as `[{code, name}]` sorted by name; `name` is TMDB's `native_name` in the account language, 502 when TMDB fails; `preferred_region` holds one of these codes), `search/?q=&type=`, `trending/?type=&window=`, `popular/?type=`, `movies/<id>/` (+ `refresh/`, `credits/`, `external-ids/`, `recommendations/`), `collections/<id>/`, `people/search/`, `people/<id>/` (+ `credits/`, `external-ids/`), `tv/<id>/` (+ `refresh/`, `credits/`, `external-ids/`, `recommendations/`, `heatmap/`), `tv/<id>/seasons/<n>/` (+ `credits/`), `tv/<id>/seasons/<n>/episodes/<e>/credits/`, `.../external-ids/`
-- Stats (`/api/stats/<username>/`): `ratings/`, `library/`, `watch-count/`, `watch-time/`, `monthly/`, `years/`, `habits/` (see "Profile visibility and social graph contract")
-- Tracking (`/api/tracking/`): `history/`, `history/<id>/`, `ratings/`, `watchlist/`, `watchlist/<id>/`, `reviews/`, `activity/` (recent activity list), `episodes/watched/`, `episodes/mark/`, `episodes/unmark/`, `seasons/mark/`, `seasons/unmark/`, `shows/mark/`, `shows/unmark/`, `up-next/`, `my-shows/`, `my-movies/`, `upcoming/`, `media/drop/`, `lists/`, `lists/<id>/`, `lists/<list_id>/items/`, `lists/<list_id>/items/<id>/`, `lists/<list_id>/items/reorder/`, `recommendations/`, `data/import/`, `data/export/`, `data/jobs/`, `data/jobs/<id>/`, `data/jobs/<id>/confirm/`, `data/jobs/<id>/cancel/`, `data/jobs/<id>/file/`
+- Media (`/api/media/`): `genres/`, `watch-regions/` (countries TMDB has watch provider data for, as `[{code, name}]` sorted by name; `name` is TMDB's `native_name` in the account language, 502 when TMDB fails; `preferred_region` holds one of these codes), `search/?q=&type=`, `trending/?type=&window=`, `popular/?type=`, `movies/<id>/` (+ `refresh/`, `credits/`, `external-ids/`, `recommendations/`), `collections/<id>/`, `people/search/`, `people/<id>/` (+ `credits/`, `external-ids/`), `tv/<id>/` (+ `refresh/`, `credits/`, `external-ids/`, `recommendations/`, `heatmap/`), `tv/<id>/seasons/<n>/` (+ `credits/`), `tv/<id>/seasons/<n>/episodes/<e>/credits/`, `.../external-ids/`, `anilist/search/?q=&type=anime|manga&page=`, `anilist/<id>/` (+ `refresh/`)
+- Stats (`/api/stats/<username>/`): `ratings/`, `library/`, `watch-count/`, `watch-time/`, `monthly/`, `years/`, `habits/`, `anime-manga/` (see "Profile visibility and social graph contract")
+- Tracking (`/api/tracking/`): `history/`, `history/<id>/`, `ratings/`, `watchlist/`, `watchlist/<id>/`, `reviews/`, `activity/` (recent activity list), `episodes/watched/`, `episodes/mark/`, `episodes/unmark/`, `seasons/mark/`, `seasons/unmark/`, `shows/mark/`, `shows/unmark/`, `up-next/`, `my-shows/`, `my-movies/`, `upcoming/`, `media/drop/`, `lists/`, `lists/<id>/`, `lists/<list_id>/items/`, `lists/<list_id>/items/<id>/`, `lists/<list_id>/items/reorder/`, `recommendations/`, `data/import/`, `data/export/`, `data/jobs/`, `data/jobs/<id>/`, `data/jobs/<id>/confirm/`, `data/jobs/<id>/cancel/`, `data/jobs/<id>/file/`, `anime-manga/?media_type=&username=&status=&search=&sort=&direction=`, `anime-manga/<anilist_id>/` (PUT `{status}`, DELETE), `wetrakr/...` and `anilist/{status,authorize,callback,confirm,sync,settings,connection}/`
 - Integrations (`/api/integrations/`, requires the `accounts.use_sonarr_radarr` permission, 403 otherwise): `radarr/options/` (root folders, quality profiles, tags), `radarr/movies/<tmdb_id>/` (GET: `{added, path, monitored, url}`, `url` being the item's page in Radarr; POST: add the movie, 201, or 409 if already added; DELETE with `{delete_files, add_import_exclusion}`: remove it, 200 `{added: false}`, or 404 if not in Radarr; Radarr validation errors are passed through), `sonarr/options/` and `sonarr/tv/<tmdb_id>/` (same contract for shows; the show's TheTVDB id is resolved from the stored external ids or TMDB and a show without one answers 422; Sonarr validation errors are passed through)
 - Jellyfin (requires `accounts.use_jellyfin`, 403 otherwise): `jellyfin/tv/<tmdb_id>/links/?season=&episode=` returns `{show_url, season_url, episode_url}` (each a Jellyfin page URL or null), `jellyfin/movies/<tmdb_id>/link/` returns `{url}`, and `POST jellyfin/episodes/links/` with `{items: [{tmdb_id, season_number, episode_number}]}` (max 50) returns `{results: [{..., url}]}` in the same order. Shows are matched by TMDB id; an episode is matched by its season and episode number and, when Jellyfin has none with that numbering (Jellyfin usually follows TheTVDB, TMDB may split seasons differently), by its TheTVDB id, which is cached in `Episode.external_ids` on first use (as is its IMDb id, which `tv/<id>/seasons/<n>/episodes/<e>/external-ids/` serves from the stored ids and only asks TMDB for episodes still missing one). A season link falls back to the Jellyfin season of the matched episode. Library lookups are cached for 5 minutes, and a Jellyfin failure answers 200 with null links instead of an error (503 only when Jellyfin is not configured)
 - Social (`/api/social/feed/`), calendar (`/api/calendar/`), health (`GET /healthz/`, unauthenticated), admin (`/admin/`), PWA (`/manifest.webmanifest`, `/sw.js`)
@@ -146,6 +149,8 @@ All API routes require an authenticated session except `POST /api/auth/register/
 - `tracking-heartbeat-hourly`: liveness heartbeat, every hour
 - `tracking-sync-tmdb-changed-items`: re-syncs locally stored movies/shows changed on TMDB in the last day, every 6 hours
 - `tracking-cleanup-data-transfer-jobs-daily`: retention for import/export jobs and files, daily 05:00
+- `tracking-dispatch-api-imports`: queues the due scheduled WeTrakr and AniList imports, every 5 minutes
+- `media-refresh-tracked-anilist-media`: re-syncs tracked anime and manga that are releasing, not yet released or on hiatus, daily 04:00
 - Task time limits default to 30 min soft / 35 min hard (`CELERY_TASK_SOFT_TIME_LIMIT`, `CELERY_TASK_TIME_LIMIT`); results are not stored (`CELERY_TASK_IGNORE_RESULT=True`)
 
 ## Environment variables
@@ -160,6 +165,7 @@ All API routes require an authenticated session except `POST /api/auth/register/
 - `PUID`/`PGID` (file ownership inside containers, default 1000)
 - `GUNICORN_WORKERS`/`GUNICORN_THREADS` (default 3/4)
 - `REDIS_URL` (cache; Celery broker/backend derive DB 1 from it unless `CELERY_BROKER_URL`/`CELERY_RESULT_BACKEND` are set)
+- `ANILIST_CLIENT_ID`, `ANILIST_CLIENT_SECRET`, `ANILIST_REDIRECT_URI` (built from the request when empty), `ANILIST_SHOW_ADULT` (default `False`)
 - `CELERY_WORKER_CONCURRENCY`, `CELERY_WORKER_PREFETCH_MULTIPLIER`, `CELERY_WORKER_MAX_TASKS_PER_CHILD`
 - `DJANGO_VITE_DEV_MODE` + `DJANGO_VITE_DEV_SERVER_PROTOCOL/HOST/PORT`
 

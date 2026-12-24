@@ -1,6 +1,23 @@
 from rest_framework import serializers
 
-from .models import Episode, Genre, Movie, Season, TVShow
+from .models import AniListMedia, Episode, Genre, Movie, Season, TVShow
+
+
+class AniListMediaSerializer(serializers.ModelSerializer):
+    title = serializers.ReadOnlyField()
+    subtitle = serializers.ReadOnlyField()
+    year = serializers.ReadOnlyField()
+    anilist_url = serializers.ReadOnlyField()
+    mal_url = serializers.ReadOnlyField()
+
+    class Meta:
+        model = AniListMedia
+        fields = [
+            'anilist_id', 'mal_id', 'media_type', 'format', 'status', 'title', 'subtitle', 'description',
+            'cover_url', 'banner_url', 'start_date', 'end_date', 'season', 'season_year', 'year', 'episodes',
+            'duration', 'chapters', 'volumes', 'genres', 'mean_score', 'synced_at', 'anilist_url', 'mal_url',
+        ]
+        read_only_fields = fields
 
 
 class GenreSerializer(serializers.ModelSerializer):

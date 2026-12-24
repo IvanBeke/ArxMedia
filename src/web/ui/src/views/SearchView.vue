@@ -22,7 +22,7 @@
     </div>
 
     <!-- Loading -->
-    <div v-if="loading" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+    <div v-if="loading || (allAniListLoading && !results.length)" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
       <div v-for="n in 10" :key="n" class="aspect-[2/3] rounded-md skeleton"></div>
     </div>
 
@@ -33,6 +33,30 @@
       :followers-label="t('profile_followers_count_label')"
       :following-label="t('profile_following_count_label')"
     />
+
+    <template v-else-if="anilistScope && query">
+      <p v-if="anilistError" role="alert" class="card p-6 text-sm text-red-400">{{ anilistError }}</p>
+      <div v-else-if="anilistResults.length">
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+          <AnimeMangaCard v-for="item in anilistResults" :key="item.anilist_id" :item="item" @error="showQuickActionError" />
+        </div>
+        <div v-if="currentPage > 1 || anilistHasNext" class="mt-8 flex justify-center gap-2">
+          <button type="button" class="btn-ghost" :aria-label="t('pagination_previous')" :disabled="currentPage <= 1" @click="goToPage(currentPage - 1)">
+            <ChevronLeft class="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button type="button" class="btn-ghost" :aria-label="t('pagination_next')" :disabled="!anilistHasNext" @click="goToPage(currentPage + 1)">
+            <ChevronRight class="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+      <div v-else class="text-center py-20 text-gray-500">
+        <p class="text-lg">{{ t('search_view_no_results', { query }) }}</p>
+      </div>
+    </template>
+
+    <div v-else-if="anilistScope" class="card p-6 text-sm text-muted">
+      {{ t(anilistScope === 'anime' ? 'search_view_anime_hint' : 'search_view_manga_hint') }}
+    </div>
 
     <div v-else-if="results.length || peopleResults.length">
       <PeopleList
@@ -61,7 +85,7 @@
     </div>
 
     <!-- Empty state -->
-    <div v-else-if="query && !loading" class="text-center py-20 text-gray-500">
+    <div v-else-if="query && !loading && !allAniListLoading && !allAniListGroups.length" class="text-center py-20 text-gray-500">
       <p class="text-lg">{{ t('search_view_no_results', { query }) }}</p>
     </div>
 
@@ -128,30 +152,51 @@
     <div v-else-if="!query && isPeopleScope" class="card p-6 text-sm text-muted">
       {{ t('search_view_people_hint') }}
     </div>
+
+    <!-- Anime and manga groups of the All scope -->
+    <template v-if="!loading && query && activeScope === SCOPE_VALUE.ALL">
+      <section v-for="group in allAniListGroups" :key="group.type" class="mt-8">
+        <div class="flex items-center justify-between gap-3 mb-4">
+          <h2 class="section-title">{{ t(`anilist_type_${group.type}`) }}</h2>
+          <button type="button" class="text-sm text-brand-400 hover:text-brand-300" :data-testid="`view-all-${group.type}`" @click="setScope(group.type)">
+            {{ t('search_view_view_all') }}
+          </button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+          <AnimeMangaCard v-for="item in group.items" :key="item.anilist_id" :item="item" @error="showQuickActionError" />
+        </div>
+      </section>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { authAPI, mediaAPI } from '@/api'
 import MediaCard from '@/components/MediaCard.vue'
 import SearchBar from '@/components/SearchBar.vue'
 import UserList from '@/components/UserList.vue'
 import PeopleList from '@/components/PeopleList.vue'
 import PaginationControls from '@/components/PaginationControls.vue'
+import AnimeMangaCard from '@/components/AnimeMangaCard.vue'
+import { getApiErrorMessage } from '@/utils/errors'
 import { useAuthStore } from '@/stores/auth'
 import { MEDIA_TYPE } from '@/constants/tracking'
 import { useI18n } from '@/i18n'
 import { useFlashMessages } from '@/composables/useFlashMessages'
+import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { toRouteQuery } from '@/utils/pagination'
-import type { MediaResult, MediaType, PersonSearchResult, QueryParams, UserCard } from '@/types/api'
+import type { AniListSearchResult, MediaResult, MediaType, PersonSearchResult, QueryParams, UserCard } from '@/types/api'
 
 const SCOPE_VALUE = {
   ALL: 'all',
   MOVIES: 'movies',
   SHOWS: 'shows',
+  ANIME: 'anime',
+  MANGA: 'manga',
   USERS: 'users',
   PEOPLE: 'people',
 } as const
@@ -187,13 +232,38 @@ const trendingWindowOptions = computed<{ value: TrendingWindow; label: string }[
 const activeScope = ref<SearchScope>(SCOPE_VALUE.ALL)
 const isUserScope = ref(false)
 const isPeopleScope = ref(false)
+const anilistScope = computed(() => (activeScope.value === SCOPE_VALUE.ANIME || activeScope.value === SCOPE_VALUE.MANGA ? activeScope.value : null))
+const anilistResults = ref<AniListSearchResult[]>([])
+const anilistHasNext = ref(false)
+const anilistError = ref('')
+const allAniListGroups = ref<{ type: 'anime' | 'manga'; items: AniListSearchResult[] }[]>([])
+const allAniListLoading = ref(false)
+const ALL_SCOPE_ANILIST_RESULTS = 6
+
+/** The All scope shows a few titles of each type; a failed type is left out so the rest still shows. */
+async function searchAllAniList(searchQuery: string, signal: AbortSignal) {
+  allAniListLoading.value = true
+  const types = [SCOPE_VALUE.ANIME, SCOPE_VALUE.MANGA] as const
+  const groups = await Promise.all(types.map(async (type) => {
+    const data = await mediaAPI.searchAniList(searchQuery, type, 1).catch(() => null)
+    return { type, items: (data?.results ?? []).slice(0, ALL_SCOPE_ANILIST_RESULTS) }
+  }))
+  if (signal.aborted) return
+  allAniListGroups.value = groups.filter((group) => group.items.length)
+  allAniListLoading.value = false
+}
 const pageTitle = computed(() => (query.value.trim() ? t('page_search') : t('nav_discover')))
 const documentTitle = computed(() => (query.value.trim() ? `${pageTitle.value}: ${query.value.trim()}` : pageTitle.value))
 usePageTitle(documentTitle)
+const latestSearch = useLatestRequest()
 
 async function doSearch({ page = 1 }: { page?: number } = {}) {
+  const signal = latestSearch.next()
+  allAniListGroups.value = []
+  allAniListLoading.value = false
   const trimmedQuery = query.value.trim()
   if (!trimmedQuery) {
+    loading.value = false
     results.value = []
     userResults.value = []
     peopleResults.value = []
@@ -204,7 +274,27 @@ async function doSearch({ page = 1 }: { page?: number } = {}) {
   }
 
   loading.value = true
+  anilistResults.value = []
+  anilistHasNext.value = false
+  anilistError.value = ''
   try {
+    if (anilistScope.value) {
+      results.value = []
+      userResults.value = []
+      peopleResults.value = []
+      try {
+        const data = await mediaAPI.searchAniList(trimmedQuery, anilistScope.value, page)
+        if (signal.aborted) return
+        anilistResults.value = data.results
+        anilistHasNext.value = data.has_next
+        currentPage.value = data.page
+      } catch (error) {
+        if (signal.aborted) return
+        anilistError.value = getApiErrorMessage(error, t('anilist_load_failed'))
+      }
+      return
+    }
+
     if (isUserScope.value) {
       if (trimmedQuery.length < 3) {
         userResults.value = []
@@ -212,7 +302,9 @@ async function doSearch({ page = 1 }: { page?: number } = {}) {
         totalPages.value = 1
         return
       }
-      userResults.value = await authAPI.searchUsers(trimmedQuery)
+      const users = await authAPI.searchUsers(trimmedQuery)
+      if (signal.aborted) return
+      userResults.value = users
       results.value = []
       peopleResults.value = []
       return
@@ -226,6 +318,7 @@ async function doSearch({ page = 1 }: { page?: number } = {}) {
         return
       }
       const peopleData = await mediaAPI.searchPeople(trimmedQuery, page)
+      if (signal.aborted) return
       peopleResults.value = peopleData?.results || []
       results.value = []
       userResults.value = []
@@ -235,8 +328,10 @@ async function doSearch({ page = 1 }: { page?: number } = {}) {
       return
     }
 
+    if (activeScope.value === SCOPE_VALUE.ALL && page === 1) void searchAllAniList(trimmedQuery, signal)
+
     const data = await mediaAPI.search(trimmedQuery, activeFilter.value, page)
-    if (data) {
+    if (data && !signal.aborted) {
       const type = activeFilter.value
       const typedRows = (data.results || [])
         .filter((row) => {
@@ -257,8 +352,10 @@ async function doSearch({ page = 1 }: { page?: number } = {}) {
       userResults.value = []
       peopleResults.value = []
     }
+  } catch (error) {
+    if (!signal.aborted) throw error
   } finally {
-    loading.value = false
+    if (!signal.aborted) loading.value = false
   }
 }
 
@@ -271,6 +368,8 @@ function mapScopeToFilter(scope: SearchScope): SearchFilter {
 function mapFilterToScope(value: unknown): SearchScope {
   if (value === MEDIA_TYPE.MOVIE) return SCOPE_VALUE.MOVIES
   if (value === MEDIA_TYPE.TV) return SCOPE_VALUE.SHOWS
+  if (value === 'anime') return SCOPE_VALUE.ANIME
+  if (value === 'manga') return SCOPE_VALUE.MANGA
   if (value === 'users') return SCOPE_VALUE.USERS
   if (value === 'people') return SCOPE_VALUE.PEOPLE
   return SCOPE_VALUE.ALL
@@ -284,7 +383,8 @@ function applyScope(scope: SearchScope) {
 }
 
 function buildSearchQuery(scope: SearchScope, rawQuery: string, page = 1): QueryParams {
-  const scopedValue = scope === SCOPE_VALUE.USERS ? 'users' : scope === SCOPE_VALUE.PEOPLE ? 'people' : mapScopeToFilter(scope)
+  const namedScopes: SearchScope[] = [SCOPE_VALUE.ANIME, SCOPE_VALUE.MANGA, SCOPE_VALUE.USERS, SCOPE_VALUE.PEOPLE]
+  const scopedValue = namedScopes.includes(scope) ? scope : mapScopeToFilter(scope)
   const trimmedQuery = String(rawQuery || '').trim()
   const searchQuery: QueryParams = {}
 
@@ -328,13 +428,7 @@ function setScope(scope: SearchScope) {
   const nextPage = 1
   applyScope(scope)
   currentPage.value = nextPage
-  if (query.value.trim()) {
-    doSearch({ page: nextPage })
-  } else {
-    results.value = []
-    userResults.value = []
-    peopleResults.value = []
-  }
+  doSearch({ page: nextPage })
   syncRouteFromState()
 }
 
@@ -343,13 +437,7 @@ function onSearchSubmit({ query: nextQuery, scope }: SearchSubmit) {
   applyScope(scope)
   query.value = nextQuery
   currentPage.value = nextPage
-  if (nextQuery) {
-    doSearch({ page: nextPage })
-  } else {
-    results.value = []
-    userResults.value = []
-    peopleResults.value = []
-  }
+  doSearch({ page: nextPage })
   syncRouteFromState()
 }
 
@@ -370,35 +458,15 @@ watch(
     applyScope(nextScope)
     query.value = nextValue
     currentPage.value = nextPage
-  
-    if (nextValue) {
-      await doSearch({ page: currentPage.value })
-    } else {
-      results.value = []
-      userResults.value = []
-      peopleResults.value = []
-      totalResults.value = 0
-      totalPages.value = 1
-      currentPage.value = 1
-    }
+
+    // An empty query still goes through, so it cancels the search in progress.
+    await doSearch({ page: currentPage.value })
   },
   { immediate: true }
 )
 
-onMounted(async () => {
-  const initialScope = mapFilterToScope(route.query.scope || route.query.type || 'all')
-  const initialQuery = String(route.query.q || '').trim()
-  const initialPage = Number.parseInt(String(route.query.page || '1'), 10) || 1
-  applyScope(initialScope)
-  query.value = initialQuery
-  currentPage.value = initialPage
-
-  if (query.value) {
-    await doSearch({ page: currentPage.value })
-  }
-
-  await loadTrending()
-})
+// The route watcher above applies the address and runs its search.
+onMounted(loadTrending)
 
 async function loadTrending() {
   loadingDefault.value = true

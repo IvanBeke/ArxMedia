@@ -21,6 +21,8 @@ vi.mock('@/api', () => {
       getJobStatus,
       importData,
       listJobs,
+      getWetrakrStatus: vi.fn().mockResolvedValue({ configured: true, connection: null }),
+      getAniListStatus: vi.fn().mockResolvedValue({ configured: true, connection: null }),
     },
   }
 })
@@ -344,6 +346,25 @@ describe('DataTransferView', () => {
 
     expect(wrapper.text()).toContain('done')
     expect(wrapper.text()).not.toContain('No import jobs from the last 7 days.')
+  })
+
+  it('adds anime and manga rows and MAL warnings to an AniList report', async () => {
+    const wrapper = mountView([pendingJob({
+      id: 16,
+      source: 'anilist',
+      data_format: 'json',
+      status: DATA_TRANSFER_STATUS.DONE,
+      metadata: { report: { summary: { anime: 4, manga: 2 }, deleted: { anime: 1 }, unresolved_mal_id: 3 } },
+    })])
+    await flushPromises()
+
+    await wrapper.findAll('div.cursor-pointer').find((item) => item.text().includes('done'))!.trigger('click')
+
+    expect(wrapper.text()).toContain('AniList JSON import')
+    expect(wrapper.text()).toContain('Anime list entries in the import')
+    expect(wrapper.text()).toContain('Manga list entries in the import')
+    expect(wrapper.text()).toContain('1 deleted')
+    expect(wrapper.text()).toContain('Unresolved MyAnimeList IDs')
   })
 
   it('shows lists in the completed import report', async () => {

@@ -6,8 +6,20 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from rest_framework import serializers
 
-from .choices import ApiImportFrequency, DataImportMode, MediaType, WatchEntryMediaType
+from media.serializers import AniListMediaSerializer
+
+from .api_imports import schedules_for
+from .choices import (
+    AnimeMangaStatus,
+    ApiImportFrequency,
+    DataImportMode,
+    DataTransferSource,
+    MediaType,
+    WatchEntryMediaType,
+)
 from .models import (
+    AniListConnection,
+    AnimeMangaEntry,
     CustomList,
     DataTransferJob,
     ListCollaborator,
@@ -19,7 +31,22 @@ from .models import (
     WatchEntry,
     WetrakrConnection,
 )
-from .wetrakr_sync import wetrakr_schedules
+
+
+class AnimeMangaEntrySerializer(serializers.ModelSerializer):
+    media = AniListMediaSerializer(read_only=True)
+
+    class Meta:
+        model = AnimeMangaEntry
+        fields = [
+            'media', 'status', 'progress', 'progress_volumes', 'score', 'started_on', 'completed_on',
+            'source_updated_at', 'updated_at',
+        ]
+        read_only_fields = fields
+
+
+class AnimeMangaStatusSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=AnimeMangaStatus.choices)
 
 
 class MediaCardSerializer(serializers.ModelSerializer):
@@ -347,7 +374,7 @@ class DataTransferJobSerializer(serializers.ModelSerializer):
         return request.build_absolute_uri(url) if request else url
 
 
-class WetrakrConfirmSerializer(serializers.Serializer):
+class ApiImportConfirmSerializer(serializers.Serializer):
     frequency = serializers.ChoiceField(choices=ApiImportFrequency.choices)
     run_at = serializers.TimeField(required=False)
     import_mode = serializers.ChoiceField(choices=DataImportMode.choices)
@@ -358,18 +385,18 @@ class WetrakrConfirmSerializer(serializers.Serializer):
         return attrs
 
 
-class WetrakrSyncSerializer(serializers.Serializer):
+class ApiImportSyncSerializer(serializers.Serializer):
     import_mode = serializers.ChoiceField(choices=DataImportMode.choices)
 
 
-class WetrakrScheduleSerializer(serializers.Serializer):
+class ApiImportScheduleSerializer(serializers.Serializer):
     id = serializers.IntegerField(required=False)
     run_at = serializers.TimeField()
     import_mode = serializers.ChoiceField(choices=DataImportMode.choices)
 
 
-class WetrakrSettingsSerializer(serializers.Serializer):
-    schedules = WetrakrScheduleSerializer(many=True, allow_empty=False)
+class ApiImportSettingsSerializer(serializers.Serializer):
+    schedules = ApiImportScheduleSerializer(many=True, allow_empty=False)
 
     def validate_schedules(self, schedules):
         if len({schedule['run_at'] for schedule in schedules}) != len(schedules):
@@ -386,6 +413,10 @@ class RecurrentImportSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+def _schedule_list(user_id, source: str):
+    return RecurrentImportSerializer(schedules_for(user_id, source).order_by('run_at'), many=True).data
+
+
 class WetrakrConnectionSerializer(serializers.ModelSerializer):
     schedules = serializers.SerializerMethodField()
 
@@ -395,4 +426,16 @@ class WetrakrConnectionSerializer(serializers.ModelSerializer):
         read_only_fields = ['pending', 'needs_reconnect']
 
     def get_schedules(self, connection):
-        return RecurrentImportSerializer(wetrakr_schedules(connection.user_id).order_by('run_at'), many=True).data
+        return _schedule_list(connection.user_id, DataTransferSource.WETRAKR)
+
+
+class AniListConnectionSerializer(serializers.ModelSerializer):
+    schedules = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AniListConnection
+        fields = ['pending', 'needs_reconnect', 'access_expires_at', 'anilist_username', 'schedules']
+        read_only_fields = ['pending', 'needs_reconnect', 'access_expires_at', 'anilist_username']
+
+    def get_schedules(self, connection):
+        return _schedule_list(connection.user_id, DataTransferSource.ANILIST)

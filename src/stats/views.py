@@ -8,6 +8,7 @@ from rest_framework.response import Response
 
 from accounts.privacy import can_view_account_content, get_viewer_relationship
 
+from .anime_manga import anime_manga_stats
 from .entries import MAX_YEAR, MIN_YEAR
 from .habits import habits_stats
 from .library import library_stats
@@ -70,6 +71,10 @@ class StatsViewSet(viewsets.ViewSet):
     @action(detail=True)
     def years(self, request, username):
         return self._stats_for(request, username, years_stats)
+
+    @action(detail=True, url_path='anime-manga')
+    def anime_manga(self, request, username):
+        return self._stats_for(request, username, anime_manga_stats)
 
     @action(detail=True)
     def habits(self, request, username):

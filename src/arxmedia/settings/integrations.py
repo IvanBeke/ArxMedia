@@ -32,6 +32,14 @@ WETRAKR_API_URL = 'https://api.wetrakr.com'
 WETRAKR_REDIRECT_URI = os.environ.get('WETRAKR_REDIRECT_URI', '').strip()
 WETRAKR_API_TIMEOUT = 30.0
 
+ANILIST_CLIENT_ID = os.environ.get('ANILIST_CLIENT_ID', '').strip()
+ANILIST_CLIENT_SECRET = os.environ.get('ANILIST_CLIENT_SECRET', '').strip()
+ANILIST_REDIRECT_URI = os.environ.get('ANILIST_REDIRECT_URI', '').strip()
+ANILIST_SHOW_ADULT = os.environ.get('ANILIST_SHOW_ADULT', 'False').strip().lower() in ('true', '1', 'yes')
+ANILIST_API_URL = 'https://graphql.anilist.co'
+ANILIST_AUTH_URL = 'https://anilist.co/api/v2/oauth'
+ANILIST_API_TIMEOUT = 30.0
+
 DJANGO_VITE = {
     'default': {
         'dev_mode': os.environ.get('DJANGO_VITE_DEV_MODE', 'False') == 'True',

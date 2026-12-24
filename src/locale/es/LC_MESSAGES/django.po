@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ArxMedia\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-17 21:00+0100\n"
+"POT-Creation-Date: 2026-12-23 22:50+0100\n"
 "PO-Revision-Date: 2026-11-13 18:30+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -12,474 +12,782 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+"Plural-Forms: nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? "
+"1 : 2;\n"
 
+#: accounts/avatars.py:22
 #, python-format
 msgid "Image must be %(size)s MB or smaller."
 msgstr "La imagen debe pesar %(size)s MB o menos."
 
+#: accounts/avatars.py:27
 msgid "Image must be a JPEG, PNG or WebP file."
 msgstr "La imagen debe ser un archivo JPEG, PNG o WebP."
 
+#: accounts/avatars.py:30
 #, python-format
 msgid "Image sides must be between %(min)s and %(max)s pixels."
 msgstr "Los lados de la imagen deben medir entre %(min)s y %(max)s píxeles."
 
+#: accounts/avatars.py:38
 msgid "Could not read the image."
 msgstr "No se pudo leer la imagen."
 
+#: accounts/serializers.py:41
 msgid "Incorrect username or password."
 msgstr "Usuario o contraseña incorrectos."
 
+#: accounts/serializers.py:68
 msgid "preferred_region must be a 2-letter country code."
 msgstr "preferred_region debe ser un código de país de 2 letras."
 
+#: accounts/serializers.py:82
 msgid "Passwords do not match."
 msgstr "Las contraseñas no coinciden."
 
+#: accounts/serializers.py:202
 msgid "Current password is incorrect."
 msgstr "La contraseña actual es incorrecta."
 
+#: accounts/views.py:140
 msgid "You do not have permission to view followers for this profile."
 msgstr "No tienes permiso para ver los seguidores de este perfil."
 
+#: accounts/views.py:157
 msgid "You do not have permission to view following for this profile."
 msgstr "No tienes permiso para ver los seguidos de este perfil."
 
-msgid "You do not have permission to view stats for this profile."
-msgstr "No tienes permiso para ver las estadísticas de este perfil."
-
-#, python-format
-msgid "Year must be a whole number between %(min)s and %(max)s."
-msgstr "El año debe ser un número entero entre %(min)s y %(max)s."
-
+#: accounts/views.py:169
 msgid "User not found."
 msgstr "Usuario no encontrado."
 
+#: accounts/views.py:172
 msgid "Cannot follow yourself."
 msgstr "No puedes seguirte a ti mismo."
 
+#: accounts/views.py:199
 msgid "Password updated successfully."
 msgstr "Contraseña actualizada correctamente."
 
+#: integrations/clients.py:57
 #, python-format
 msgid "Could not reach %(service)s."
 msgstr "No se pudo conectar con %(service)s."
 
+#: integrations/clients.py:66
 #, python-format
 msgid "%(service)s rejected the API key."
 msgstr "%(service)s rechazó la clave de API."
 
+#: integrations/clients.py:68
 #, python-format
 msgid "%(service)s could not process the request."
 msgstr "%(service)s no pudo procesar la solicitud."
 
+#: integrations/clients.py:71
 #, python-format
 msgid "%(service)s responded with an error (HTTP %(status)s)."
 msgstr "%(service)s respondió con un error (HTTP %(status)s)."
 
+#: integrations/clients.py:104
 msgid "Movie not found in Radarr."
 msgstr "No se encontró la película en Radarr."
 
+#: integrations/clients.py:147
 msgid "Series not found in Sonarr."
 msgstr "No se encontró la serie en Sonarr."
 
+#: integrations/clients.py:253
 msgid "Radarr is not configured."
 msgstr "Radarr no está configurado."
 
+#: integrations/clients.py:266
 msgid "Sonarr is not configured."
 msgstr "Sonarr no está configurado."
 
+#: integrations/clients.py:279
 msgid "Jellyfin is not configured."
 msgstr "Jellyfin no está configurado."
 
+#: integrations/media_ids.py:19
 msgid "This show has no TheTVDB id, which Sonarr needs."
 msgstr "Esta serie no tiene ID de TheTVDB, que Sonarr necesita."
 
+#: integrations/media_ids.py:28
 msgid "Could not look up the TheTVDB id for this show."
 msgstr "No se pudo buscar el ID de TheTVDB de esta serie."
 
+#: integrations/permissions.py:11
 msgid "You do not have permission to use Sonarr and Radarr."
 msgstr "No tienes permiso para usar Sonarr y Radarr."
 
+#: integrations/permissions.py:18
 msgid "You do not have permission to use Jellyfin."
 msgstr "No tienes permiso para usar Jellyfin."
 
+#: integrations/views.py:48
 msgid "Movie is not in Radarr."
 msgstr "La película no está en Radarr."
 
+#: integrations/views.py:67
 msgid "Movie is already in Radarr."
 msgstr "La película ya está en Radarr."
 
+#: integrations/views.py:84
 msgid "Series is not in Sonarr."
 msgstr "La serie no está en Sonarr."
 
+#: integrations/views.py:104
 msgid "Series is already in Sonarr."
 msgstr "La serie ya está en Sonarr."
 
+#: media/anilist.py:196 tracking/anilist_api.py:92
+#, python-format
+msgid "AniList API answered HTTP %(status)s."
+msgstr "La API de AniList respondió HTTP %(status)s."
+
+#: media/anilist.py:242 media/anilist.py:244
+msgid "AniList returned an unreadable response."
+msgstr "AniList devolvió una respuesta ilegible."
+
+#: media/anilist.py:259
+msgid "AniList is rate limiting requests. Try again in a minute."
+msgstr "AniList está limitando las peticiones. Inténtalo de nuevo en un minuto."
+
+#: media/anilist.py:271 tracking/anilist_api.py:80
+#, python-format
+msgid "Could not reach AniList: %(error)s"
+msgstr "No se pudo contactar con AniList: %(error)s"
+
+#: media/anilist.py:295 media/anilist.py:311
+msgid "AniList does not have this title."
+msgstr "AniList no tiene este título."
+
+#: media/anilist_views.py:39 media/views.py:202
+msgid "Resource not found."
+msgstr "Recurso no encontrado."
+
+#: media/anilist_views.py:45
+msgid "AniList is unavailable right now."
+msgstr "AniList no está disponible en este momento."
+
+#: media/anilist_views.py:55 media/views.py:61
 #, python-format
 msgid "%(key)s must be an integer."
 msgstr "%(key)s debe ser un número entero."
 
-msgid "Unable to load regions right now."
-msgstr "No se pueden cargar las regiones ahora mismo."
-
-msgid "Resource not found."
-msgstr "Recurso no encontrado."
-
+#: media/anilist_views.py:80 media/views.py:325 media/views.py:330
+#: tracking/views/anime_manga.py:53
 #, python-format
 msgid "Must be one of: %(options)s."
 msgstr "Debe ser uno de: %(options)s."
 
+#: media/views.py:158
+msgid "Unable to load regions right now."
+msgstr "No se pueden cargar las regiones ahora mismo."
+
+#: media/views.py:561 media/views.py:579
 msgid "Unable to refresh metadata right now."
 msgstr "No se pueden actualizar los metadatos ahora mismo."
 
+#: my_calendar/views.py:25
 msgid "start must be a valid date (YYYY-MM-DD)."
 msgstr "start debe ser una fecha válida (AAAA-MM-DD)."
 
+#: stats/views.py:36
+msgid "You do not have permission to view stats for this profile."
+msgstr "No tienes permiso para ver las estadísticas de este perfil."
+
+#: stats/views.py:47
+#, python-format
+msgid "Year must be a whole number between %(min)s and %(max)s."
+msgstr "El año debe ser un número entero entre %(min)s y %(max)s."
+
+#: tracking/anilist_api.py:86
+msgid "AniList rejected the authorization."
+msgstr "AniList rechazó la autorización."
+
+#: tracking/anilist_api.py:107
+msgid "AniList did not return usable tokens."
+msgstr "AniList no devolvió tokens utilizables."
+
+#: tracking/anilist_api.py:128
+msgid "AniList did not return the signed-in user."
+msgstr "AniList no devolvió el usuario con sesión iniciada."
+
+#: tracking/import_config.py:48
 #, python-format
 msgid "Archive has too many files (limit %(limit)s)."
 msgstr "El archivo contiene demasiados ficheros (límite: %(limit)s)."
 
+#: tracking/import_config.py:52
 #, python-format
 msgid "Archive is too large when extracted (limit %(limit)s MB)."
-msgstr "El archivo es demasiado grande al descomprimirlo (límite: %(limit)s MB)."
+msgstr ""
+"El archivo es demasiado grande al descomprimirlo (límite: %(limit)s MB)."
 
+#: tracking/import_resolution.py:100
 msgid "The episode ID maps to more than one local parent show and was skipped."
 msgstr "El ID del episodio coincide con más de una serie local y se omitió."
 
-msgid "The episode ID could not be matched to a local parent show and was skipped."
-msgstr "El ID del episodio no se pudo asociar a ninguna serie local y se omitió."
+#: tracking/import_resolution.py:107
+msgid ""
+"The episode ID could not be matched to a local parent show and was skipped."
+msgstr ""
+"El ID del episodio no se pudo asociar a ninguna serie local y se omitió."
 
+#: tracking/import_resolution.py:151
+msgid "The MyAnimeList ID maps to more than one AniList title and was skipped."
+msgstr "El ID de MyAnimeList coincide con más de un título de AniList y se omitió."
+
+#: tracking/import_resolution.py:153
+msgid ""
+"The MyAnimeList ID could not be matched to an AniList title and was skipped."
+msgstr ""
+"El ID de MyAnimeList no se pudo asociar a ningún título de AniList y se omitió."
+
+#: tracking/import_state_machine.py:18
 msgid "Import job cannot start prepare from current status."
 msgstr "La importación no puede iniciar la preparación desde su estado actual."
 
+#: tracking/import_state_machine.py:29
 msgid "Import job cannot finish prepare from current status."
-msgstr "La importación no puede terminar la preparación desde su estado actual."
+msgstr ""
+"La importación no puede terminar la preparación desde su estado actual."
 
+#: tracking/import_state_machine.py:44
 msgid "Import job is not ready for confirmation."
 msgstr "La importación aún no está lista para confirmarse."
 
+#: tracking/import_state_machine.py:59
 msgid "Import job cannot apply from current status."
 msgstr "La importación no puede aplicarse desde su estado actual."
 
+#: tracking/import_state_machine.py:71
 msgid "Import job cannot be completed from current status."
 msgstr "La importación no puede completarse desde su estado actual."
 
+#: tracking/import_state_machine.py:92
 msgid "This import job can no longer be cancelled."
 msgstr "Esta importación ya no se puede cancelar."
 
+#: tracking/serializers.py:312
 msgid "The list owner cannot be a collaborator."
 msgstr "El propietario de la lista no puede ser colaborador."
 
+#: tracking/serializers.py:384
+msgid "run_at is required for recurring imports."
+msgstr "run_at es obligatorio para las importaciones periódicas."
+
+#: tracking/serializers.py:403
+msgid "Each scheduled import needs a different time."
+msgstr "Cada importación programada necesita una hora distinta."
+
+#: tracking/tasks/anilist.py:29
+msgid "AniList is not connected."
+msgstr "AniList no está conectado."
+
+#: tracking/tasks/anilist.py:32
+msgid "The AniList import could not start."
+msgstr "No se pudo iniciar la importación de AniList."
+
+#: tracking/tasks/anilist.py:59
+msgid "The AniList connection expired. Connect again."
+msgstr "La conexión con AniList caducó. Vuelve a conectar."
+
+#: tracking/tasks/import_commands.py:54
 msgid "Only import jobs can be confirmed."
 msgstr "Solo se pueden confirmar importaciones."
 
+#: tracking/tasks/import_commands.py:62
 msgid "Import source is not supported."
 msgstr "Este origen de importación no es compatible."
 
+#: tracking/tasks/import_commands.py:67
 msgid "Import source and format do not match."
 msgstr "El origen de la importación y el formato no coinciden."
 
+#: tracking/tasks/import_commands.py:72
 msgid "Import source does not support confirmation."
 msgstr "Este origen de importación no admite confirmación."
 
+#: tracking/tasks/import_commands.py:79
 msgid "import_mode must be new_items, update_existing, or mirror_imported_set"
 msgstr "import_mode debe ser new_items, update_existing o mirror_imported_set"
 
+#: tracking/tasks/provider_registry.py:45
 #, python-format
 msgid "Unsupported import source: %(source)s"
 msgstr "Origen de importación no compatible: %(source)s"
 
-msgid "The collection must be an array."
-msgstr "La colección debe ser un array."
-
-msgid "The watch history item must be an object."
-msgstr "El elemento del historial de visionado debe ser un objeto."
-
-msgid "The item does not contain a TMDB ID."
-msgstr "El elemento no contiene un ID de TMDB."
-
-msgid "The watchlist item must be an object."
-msgstr "El elemento de pendientes debe ser un objeto."
-
-msgid "The dropped item must be an object."
-msgstr "El elemento descartado debe ser un objeto."
-
-msgid "The rating item must be an object."
-msgstr "El elemento de valoración debe ser un objeto."
-
-msgid "The rating item is missing a TMDB ID, valid score, or valid rating date."
-msgstr "Al elemento de valoración le falta un ID de TMDB, una puntuación válida o una fecha de valoración válida."
-
-msgid "The list must be an object."
-msgstr "La lista debe ser un objeto."
-
-msgid "The list name is missing or longer than 200 characters."
-msgstr "Falta el nombre de la lista o supera los 200 caracteres."
-
-msgid "The import contains a duplicate list name."
-msgstr "La importación contiene un nombre de lista duplicado."
-
-msgid "The list privacy must be public or private; public was used."
-msgstr "La privacidad de la lista debe ser pública o privada; se usó pública."
-
-msgid "The list items must be an array."
-msgstr "Los elementos de la lista deben ser un array."
-
-msgid "The list item must be an object."
-msgstr "El elemento de la lista debe ser un objeto."
-
-msgid "The list item is missing a valid media type/TMDB ID or has an invalid order."
-msgstr "Al elemento de la lista le falta un tipo de contenido o ID de TMDB válido, o tiene un orden no válido."
-
-msgid "The list contains a duplicate item."
-msgstr "La lista contiene un elemento duplicado."
-
-msgid "The JSON document must be an object."
-msgstr "El documento JSON debe ser un objeto."
-
-msgid "Duplicate archive entry."
-msgstr "Entrada duplicada en el archivo."
-
-msgid "The archive contains the same collection file more than once."
-msgstr "El archivo contiene el mismo fichero de colección más de una vez."
-
-msgid "The watch history record is missing a valid TMDB ID or episode number."
-msgstr "Al registro del historial de visionado le falta un ID de TMDB o un número de episodio válido."
-
-msgid "The watched movie record does not contain a TMDB ID."
-msgstr "El registro de la película vista no contiene un ID de TMDB."
-
-msgid "The watchlist record does not contain a TMDB ID."
-msgstr "El registro de pendientes no contiene un ID de TMDB."
-
-msgid "The rating record is missing a TMDB ID, valid rating, or valid rated_at."
-msgstr "Al registro de valoración le falta un ID de TMDB, una valoración válida o un rated_at válido."
-
-msgid "The hidden progress record does not contain a TMDB ID."
-msgstr "El registro de progreso oculto no contiene un ID de TMDB."
-
-msgid "The watched show record does not contain a TMDB ID."
-msgstr "El registro de la serie vista no contiene un ID de TMDB."
-
-msgid "The record is not a JSON object."
-msgstr "El registro no es un objeto JSON."
-
-msgid "This file or record is not supported by the Trakt importer."
-msgstr "El importador de Trakt no admite este archivo o registro."
-
-#, python-format
-msgid "Missing required columns: %(columns)s"
-msgstr "Faltan columnas obligatorias: %(columns)s"
-
-#, python-format
-msgid "%(file)s is missing from the WeTrakr export."
-msgstr "Falta %(file)s en la exportación de WeTrakr."
-
-msgid "The watched episode is missing a valid season or episode number."
-msgstr "Al episodio visto le falta una temporada o un número de episodio válido."
-
-msgid "The tracklog status cannot be mapped to an ArxMedia status."
-msgstr "El estado del registro de seguimiento no se puede asociar a un estado de ArxMedia."
-
-msgid "The tracklog row uses an unsupported media type."
-msgstr "La fila del registro de seguimiento usa un tipo de contenido no compatible."
-
-msgid "The tracklog row does not contain a valid TMDB ID."
-msgstr "La fila del registro de seguimiento no contiene un ID de TMDB válido."
-
-msgid "The rating row uses an unsupported media type."
-msgstr "La fila de valoración usa un tipo de contenido no compatible."
-
-msgid "The rating row does not contain a valid TMDB ID."
-msgstr "La fila de valoración no contiene un ID de TMDB válido."
-
-msgid "The rating must be a whole number from 1 to 10 with a valid rated_at."
-msgstr "La valoración debe ser un número entero del 1 al 10 con un rated_at válido."
-
-msgid "The WeTrakr list contains a duplicate item."
-msgstr "La lista de WeTrakr contiene un elemento duplicado."
-
-msgid "The list rank is missing or invalid; file order was used."
-msgstr "Falta la posición de la lista o no es válida; se usó el orden del archivo."
-
-msgid "The list row uses an unsupported media type."
-msgstr "La fila de la lista usa un tipo de contenido no compatible."
-
-msgid "The list row does not contain a valid TMDB ID."
-msgstr "La fila de la lista no contiene un ID de TMDB válido."
-
-msgid "WeTrakr CSV files must be stored at the ZIP root."
-msgstr "Los archivos CSV de WeTrakr deben estar en la raíz del ZIP."
-
-msgid "Only rows with source tmdb can be imported."
-msgstr "Solo se pueden importar las filas con origen tmdb."
-
-msgid "The row uses an unsupported media type."
-msgstr "La fila usa un tipo de contenido no compatible."
-
-msgid "The row uses a status that cannot be imported."
-msgstr "La fila usa un estado que no se puede importar."
-
-msgid "The row does not contain a TMDB ID."
-msgstr "La fila no contiene un ID de TMDB."
-
-msgid "The episode row is missing a season or episode number."
-msgstr "A la fila del episodio le falta la temporada o el número de episodio."
-
-#, python-format
-msgid "%(field)s must be an integer."
-msgstr "%(field)s debe ser un número entero."
-
-msgid "tmdb_id, season_number, and episode_number are required."
-msgstr "tmdb_id, season_number y episode_number son obligatorios."
-
-msgid "tmdb_id is required."
-msgstr "tmdb_id es obligatorio."
-
-msgid "tmdb_id and season_number are required."
-msgstr "tmdb_id y season_number son obligatorios."
-
-msgid "Season not found."
-msgstr "Temporada no encontrada."
-
-msgid "Show not found."
-msgstr "Serie no encontrada."
-
-msgid "Rate this movie after marking it as watched."
-msgstr "Valora esta película después de marcarla como vista."
-
-msgid "Rate this show after you start watching it."
-msgstr "Valora esta serie después de empezar a verla."
-
-#, python-format
-msgid "Must be one of: %(values)s."
-msgstr "Debe ser uno de: %(values)s."
-
-msgid "List not found."
-msgstr "Lista no encontrada."
-
-msgid "You do not have permission to access this list."
-msgstr "No tienes permiso para acceder a esta lista."
-
-msgid "You can only edit your own lists."
-msgstr "Solo puedes editar tus propias listas."
-
-msgid "You can only delete your own lists."
-msgstr "Solo puedes eliminar tus propias listas."
-
-msgid "You can only add items to your lists or lists where you collaborate."
-msgstr "Solo puedes añadir elementos a tus listas o a las listas en las que colaboras."
-
-msgid "Item is already in this list."
-msgstr "El elemento ya está en esta lista."
-
-msgid "custom_order must be a list of item ids."
-msgstr "custom_order debe ser una lista de IDs de elementos."
-
-msgid "custom_order must contain integers."
-msgstr "custom_order debe contener números enteros."
-
-msgid "custom_order must not contain duplicates."
-msgstr "custom_order no puede contener duplicados."
-
-msgid "custom_order must contain all item ids for this list exactly once."
-msgstr "custom_order debe contener todos los IDs de elementos de esta lista exactamente una vez."
-
-msgid "You can only reorder items in your lists or lists where you collaborate."
-msgstr "Solo puedes reordenar elementos en tus listas o en las listas en las que colaboras."
-
-msgid "format must be csv or zip"
-msgstr "format debe ser csv o zip"
-
-msgid "file is required"
-msgstr "file es obligatorio"
-
-#, python-format
-msgid "file must be at most %(size)s MB"
-msgstr "file debe pesar como máximo %(size)s MB"
-
-#, python-format
-msgid "source is required (%(sources)s)."
-msgstr "source es obligatorio (%(sources)s)."
-
-#, python-format
-msgid "source must be %(sources)s"
-msgstr "source debe ser %(sources)s"
-
+#: tracking/tasks/provider_registry.py:50 tracking/views/transfer.py:70
 #, python-format
 msgid "format must be %(expected)s for source=%(source)s."
 msgstr "format debe ser %(expected)s para source=%(source)s."
 
-msgid "format must be zip"
-msgstr "format debe ser zip"
+#: tracking/tasks/providers/anilist.py:26
+msgid "The AniList snapshot is not valid JSON."
+msgstr "La instantánea de AniList no es un JSON válido."
 
-msgid "Import job not found."
-msgstr "Importación no encontrada."
+#: tracking/tasks/providers/anilist.py:31
+msgid "The AniList snapshot is missing its lists."
+msgstr "A la instantánea de AniList le faltan las listas."
 
-msgid "Only export jobs have a downloadable file."
-msgstr "Solo las exportaciones tienen un archivo descargable."
+#: tracking/tasks/providers/anilist.py:86
+msgid "The AniList entry has no media ID or a status that cannot be imported."
+msgstr ""
+"La entrada de AniList no tiene ID de medio o su estado no se puede importar."
 
-msgid "Export file not found."
-msgstr "Archivo de exportación no encontrado."
+#: tracking/tasks/providers/arxmedia.py:100
+msgid "The collection must be an array."
+msgstr "La colección debe ser un array."
 
-msgid "This content has already been watched and cannot be added to watchlist."
-msgstr "Este contenido ya se ha visto y no se puede añadir a pendientes."
+#: tracking/tasks/providers/arxmedia.py:115
+msgid "The watch history item must be an object."
+msgstr "El elemento del historial de visionado debe ser un objeto."
 
-msgid "media_type is required."
-msgstr "media_type es obligatorio."
+#: tracking/tasks/providers/arxmedia.py:119
+#: tracking/tasks/providers/arxmedia.py:136
+#: tracking/tasks/providers/arxmedia.py:155
+msgid "The item does not contain a TMDB ID."
+msgstr "El elemento no contiene un ID de TMDB."
 
-msgid "media_type must be one of: movie, tv."
-msgstr "media_type debe ser uno de: movie, tv."
+#: tracking/tasks/providers/arxmedia.py:132
+msgid "The watchlist item must be an object."
+msgstr "El elemento de pendientes debe ser un objeto."
 
-msgid "Must be \"now\", \"unknown\", \"release_date\", or an ISO 8601 timestamp."
-msgstr "Debe ser \"now\", \"unknown\", \"release_date\" o una marca de tiempo ISO 8601."
+#: tracking/tasks/providers/arxmedia.py:151
+msgid "The dropped item must be an object."
+msgstr "El elemento descartado debe ser un objeto."
 
+#: tracking/tasks/providers/arxmedia.py:176
+msgid "The rating item must be an object."
+msgstr "El elemento de valoración debe ser un objeto."
+
+#: tracking/tasks/providers/arxmedia.py:182
+msgid ""
+"The rating item is missing a TMDB ID, valid score, or valid rating date."
+msgstr ""
+"Al elemento de valoración le falta un ID de TMDB, una puntuación válida o "
+"una fecha de valoración válida."
+
+#: tracking/tasks/providers/arxmedia.py:190
+msgid "The anime or manga item must be an object."
+msgstr "El elemento de anime o manga debe ser un objeto."
+
+#: tracking/tasks/providers/arxmedia.py:197
+msgid "The anime or manga item is missing a valid type, status or ID."
+msgstr "Al elemento de anime o manga le falta un tipo, estado o ID válido."
+
+#: tracking/tasks/providers/arxmedia.py:235
+msgid "The list must be an object."
+msgstr "La lista debe ser un objeto."
+
+#: tracking/tasks/providers/arxmedia.py:252
+#: tracking/tasks/providers/wetrakr.py:383
+#: tracking/tasks/providers/wetrakr_api.py:266
+msgid "The list name is missing or longer than 200 characters."
+msgstr "Falta el nombre de la lista o supera los 200 caracteres."
+
+#: tracking/tasks/providers/arxmedia.py:257
+msgid "The import contains a duplicate list name."
+msgstr "La importación contiene un nombre de lista duplicado."
+
+#: tracking/tasks/providers/arxmedia.py:267
+msgid "The list privacy must be public or private; public was used."
+msgstr "La privacidad de la lista debe ser pública o privada; se usó pública."
+
+#: tracking/tasks/providers/arxmedia.py:275
+msgid "The list items must be an array."
+msgstr "Los elementos de la lista deben ser un array."
+
+#: tracking/tasks/providers/arxmedia.py:297
+msgid "The list item must be an object."
+msgstr "El elemento de la lista debe ser un objeto."
+
+#: tracking/tasks/providers/arxmedia.py:303
+msgid ""
+"The list item is missing a valid media type/TMDB ID or has an invalid order."
+msgstr ""
+"Al elemento de la lista le falta un tipo de contenido o ID de TMDB válido, o "
+"tiene un orden no válido."
+
+#: tracking/tasks/providers/arxmedia.py:306
+msgid "The list contains a duplicate item."
+msgstr "La lista contiene un elemento duplicado."
+
+#: tracking/tasks/providers/arxmedia.py:354
+msgid "The JSON document must be an object."
+msgstr "El documento JSON debe ser un objeto."
+
+#: tracking/tasks/providers/arxmedia.py:421
+msgid "Duplicate archive entry."
+msgstr "Entrada duplicada en el archivo."
+
+#: tracking/tasks/providers/arxmedia.py:425
+msgid "The archive contains the same collection file more than once."
+msgstr "El archivo contiene el mismo fichero de colección más de una vez."
+
+#: tracking/tasks/providers/trakt.py:144
+msgid "The watch history record is missing a valid TMDB ID or episode number."
+msgstr ""
+"Al registro del historial de visionado le falta un ID de TMDB o un número de "
+"episodio válido."
+
+#: tracking/tasks/providers/trakt.py:173
+msgid "The watched movie record does not contain a TMDB ID."
+msgstr "El registro de la película vista no contiene un ID de TMDB."
+
+#: tracking/tasks/providers/trakt.py:189
+msgid "The watchlist record does not contain a TMDB ID."
+msgstr "El registro de pendientes no contiene un ID de TMDB."
+
+#: tracking/tasks/providers/trakt.py:205
+msgid ""
+"The rating record is missing a TMDB ID, valid rating, or valid rated_at."
+msgstr ""
+"Al registro de valoración le falta un ID de TMDB, una valoración válida o un "
+"rated_at válido."
+
+#: tracking/tasks/providers/trakt.py:217
+msgid "The hidden progress record does not contain a TMDB ID."
+msgstr "El registro de progreso oculto no contiene un ID de TMDB."
+
+#: tracking/tasks/providers/trakt.py:232
+msgid "The watched show record does not contain a TMDB ID."
+msgstr "El registro de la serie vista no contiene un ID de TMDB."
+
+#: tracking/tasks/providers/trakt.py:270
+msgid "The record is not a JSON object."
+msgstr "El registro no es un objeto JSON."
+
+#: tracking/tasks/providers/trakt.py:278
+msgid "This file or record is not supported by the Trakt importer."
+msgstr "El importador de Trakt no admite este archivo o registro."
+
+#: tracking/tasks/providers/wetrakr.py:55
+#, python-format
+msgid "Missing required columns: %(columns)s"
+msgstr "Faltan columnas obligatorias: %(columns)s"
+
+#: tracking/tasks/providers/wetrakr.py:95
+#, python-format
+msgid "%(file)s is missing from the WeTrakr export."
+msgstr "Falta %(file)s en la exportación de WeTrakr."
+
+#: tracking/tasks/providers/wetrakr.py:129
+#: tracking/tasks/providers/wetrakr_api.py:119
+msgid "The watched episode is missing a valid season or episode number."
+msgstr ""
+"Al episodio visto le falta una temporada o un número de episodio válido."
+
+#: tracking/tasks/providers/wetrakr.py:180
+msgid "The tracklog status cannot be mapped to an ArxMedia status."
+msgstr ""
+"El estado del registro de seguimiento no se puede asociar a un estado de "
+"ArxMedia."
+
+#: tracking/tasks/providers/wetrakr.py:209
+msgid "The tracklog row uses an unsupported media type."
+msgstr ""
+"La fila del registro de seguimiento usa un tipo de contenido no compatible."
+
+#: tracking/tasks/providers/wetrakr.py:220
+msgid "The tracklog row does not contain a valid TMDB ID."
+msgstr "La fila del registro de seguimiento no contiene un ID de TMDB válido."
+
+#: tracking/tasks/providers/wetrakr.py:270
+msgid "The rating row uses an unsupported media type."
+msgstr "La fila de valoración usa un tipo de contenido no compatible."
+
+#: tracking/tasks/providers/wetrakr.py:281
+msgid "The rating row does not contain a valid TMDB ID."
+msgstr "La fila de valoración no contiene un ID de TMDB válido."
+
+#: tracking/tasks/providers/wetrakr.py:292
+msgid "The rating must be a whole number from 1 to 10 with a valid rated_at."
+msgstr ""
+"La valoración debe ser un número entero del 1 al 10 con un rated_at válido."
+
+#: tracking/tasks/providers/wetrakr.py:346
+#: tracking/tasks/providers/wetrakr_api.py:242
+msgid "The WeTrakr list contains a duplicate item."
+msgstr "La lista de WeTrakr contiene un elemento duplicado."
+
+#: tracking/tasks/providers/wetrakr.py:394
+msgid "The list rank is missing or invalid; file order was used."
+msgstr ""
+"Falta la posición de la lista o no es válida; se usó el orden del archivo."
+
+#: tracking/tasks/providers/wetrakr.py:421
+msgid "The list row uses an unsupported media type."
+msgstr "La fila de la lista usa un tipo de contenido no compatible."
+
+#: tracking/tasks/providers/wetrakr.py:432
+msgid "The list row does not contain a valid TMDB ID."
+msgstr "La fila de la lista no contiene un ID de TMDB válido."
+
+#: tracking/tasks/providers/wetrakr.py:501
+msgid "WeTrakr CSV files must be stored at the ZIP root."
+msgstr "Los archivos CSV de WeTrakr deben estar en la raíz del ZIP."
+
+#: tracking/tasks/providers/wetrakr_api.py:47
 msgid "The WeTrakr API snapshot is not valid JSON."
 msgstr "La instantánea de la API de WeTrakr no es un JSON válido."
 
+#: tracking/tasks/providers/wetrakr_api.py:49
 msgid "The WeTrakr API snapshot is missing its sync groups."
-msgstr "A la instantánea de la API de WeTrakr le faltan los grupos de sincronización."
+msgstr ""
+"A la instantánea de la API de WeTrakr le faltan los grupos de sincronización."
 
+#: tracking/tasks/providers/wetrakr_api.py:86
+#: tracking/tasks/providers/yamtrack.py:131
+msgid "The row uses an unsupported media type."
+msgstr "La fila usa un tipo de contenido no compatible."
+
+#: tracking/tasks/providers/wetrakr_api.py:94
 msgid "The row does not contain a valid TMDB ID."
 msgstr "La fila no contiene un ID de TMDB válido."
 
+#: tracking/tasks/providers/wetrakr_api.py:177
 msgid "The tracking list cannot be mapped to an ArxMedia status."
 msgstr "La lista de seguimiento no se puede asignar a un estado de ArxMedia."
 
-msgid "The rating must be from 1 to 10 (0 means unrated) with a valid rated_at."
-msgstr "La puntuación debe ser de 1 a 10 (0 significa sin puntuar) con un rated_at válido."
+#: tracking/tasks/providers/wetrakr_api.py:216
+msgid ""
+"The rating must be from 1 to 10 (0 means unrated) with a valid rated_at."
+msgstr ""
+"La puntuación debe ser de 1 a 10 (0 significa sin puntuar) con un rated_at "
+"válido."
 
-msgid "The WeTrakr list \"%(name)s\" is locked by the owner plan and was not imported."
-msgstr "La lista de WeTrakr \"%(name)s\" está bloqueada por el plan de su propietario y no se ha importado."
+#: tracking/tasks/providers/wetrakr_api.py:273
+#, python-format
+msgid ""
+"The WeTrakr list \"%(name)s\" is locked by the owner plan and was not "
+"imported."
+msgstr ""
+"La lista de WeTrakr \"%(name)s\" está bloqueada por el plan de su "
+"propietario y no se ha importado."
 
-msgid "Each scheduled import needs a different time."
-msgstr "Cada importación programada necesita una hora distinta."
+#: tracking/tasks/providers/yamtrack.py:128
+msgid "Only rows with source tmdb can be imported."
+msgstr "Solo se pueden importar las filas con origen tmdb."
 
-msgid "run_at is required for recurring imports."
-msgstr "run_at es obligatorio para las importaciones periódicas."
+#: tracking/tasks/providers/yamtrack.py:134
+#: tracking/tasks/providers/yamtrack_anime_manga.py:46
+msgid "The row uses a status that cannot be imported."
+msgstr "La fila usa un estado que no se puede importar."
 
-msgid "WeTrakr API answered HTTP %(status)s."
-msgstr "La API de WeTrakr respondió HTTP %(status)s."
+#: tracking/tasks/providers/yamtrack.py:137
+msgid "The row does not contain a TMDB ID."
+msgstr "La fila no contiene un ID de TMDB."
 
-msgid "Could not reach WeTrakr: %(error)s"
-msgstr "No se pudo contactar con WeTrakr: %(error)s"
+#: tracking/tasks/providers/yamtrack.py:215
+msgid "The episode row is missing a season or episode number."
+msgstr "A la fila del episodio le falta la temporada o el número de episodio."
 
-msgid "WeTrakr returned an unreadable response."
-msgstr "WeTrakr devolvió una respuesta ilegible."
+#: tracking/tasks/providers/yamtrack_anime_manga.py:39
+msgid "Only anime and manga rows with source mal or anilist can be imported."
+msgstr ""
+"Solo se pueden importar las filas de anime y manga con origen mal o anilist."
 
-msgid "WeTrakr did not return usable tokens."
-msgstr "WeTrakr no devolvió tokens utilizables."
+#: tracking/tasks/providers/yamtrack_anime_manga.py:50
+msgid "The row does not contain a media ID."
+msgstr "La fila no contiene un ID de medio."
 
-msgid "The WeTrakr import could not start."
-msgstr "No se pudo iniciar la importación de WeTrakr."
-
+#: tracking/tasks/wetrakr.py:34
 msgid "WeTrakr is not connected."
 msgstr "WeTrakr no está conectado."
 
-msgid "WeTrakr API imports are not configured on this server."
-msgstr "La importación por API de WeTrakr no está configurada en este servidor."
+#: tracking/tasks/wetrakr.py:37
+msgid "The WeTrakr import could not start."
+msgstr "No se pudo iniciar la importación de WeTrakr."
 
+#: tracking/views/_helpers.py:45
+#, python-format
+msgid "%(field)s must be an integer."
+msgstr "%(field)s debe ser un número entero."
+
+#: tracking/views/anilist.py:30
+msgid "AniList imports are not configured on this server."
+msgstr "La importación de AniList no está configurada en este servidor."
+
+#: tracking/views/anilist.py:33
+msgid "An AniList import is already running."
+msgstr "Ya hay una importación de AniList en curso."
+
+#: tracking/views/anime_manga.py:47
+msgid "You do not have permission to view this list."
+msgstr "No tienes permiso para ver esta lista."
+
+#: tracking/views/episodes.py:46 tracking/views/episodes.py:94
+msgid "tmdb_id, season_number, and episode_number are required."
+msgstr "tmdb_id, season_number y episode_number son obligatorios."
+
+#: tracking/views/episodes.py:117 tracking/views/episodes.py:201
+#: tracking/views/episodes.py:256 tracking/views/watchlist.py:164
+msgid "tmdb_id is required."
+msgstr "tmdb_id es obligatorio."
+
+#: tracking/views/episodes.py:172 tracking/views/episodes.py:232
+msgid "tmdb_id and season_number are required."
+msgstr "tmdb_id y season_number son obligatorios."
+
+#: tracking/views/episodes.py:180
+msgid "Season not found."
+msgstr "Temporada no encontrada."
+
+#: tracking/views/episodes.py:209
+msgid "Show not found."
+msgstr "Serie no encontrada."
+
+#: tracking/views/history.py:190
+msgid "Rate this movie after marking it as watched."
+msgstr "Valora esta película después de marcarla como vista."
+
+#: tracking/views/history.py:191
+msgid "Rate this show after you start watching it."
+msgstr "Valora esta serie después de empezar a verla."
+
+#: tracking/views/history.py:216
+#, python-format
+msgid "Must be one of: %(values)s."
+msgstr "Debe ser uno de: %(values)s."
+
+#: tracking/views/lists.py:56
+msgid "List not found."
+msgstr "Lista no encontrada."
+
+#: tracking/views/lists.py:58 tracking/views/lists.py:164
+msgid "You do not have permission to access this list."
+msgstr "No tienes permiso para acceder a esta lista."
+
+#: tracking/views/lists.py:170
+msgid "You can only edit your own lists."
+msgstr "Solo puedes editar tus propias listas."
+
+#: tracking/views/lists.py:176
+msgid "You can only delete your own lists."
+msgstr "Solo puedes eliminar tus propias listas."
+
+#: tracking/views/lists.py:235
+msgid "You can only add items to your lists or lists where you collaborate."
+msgstr ""
+"Solo puedes añadir elementos a tus listas o a las listas en las que "
+"colaboras."
+
+#: tracking/views/lists.py:249
+msgid "Item is already in this list."
+msgstr "El elemento ya está en esta lista."
+
+#: tracking/views/lists.py:304
+msgid "custom_order must be a list of item ids."
+msgstr "custom_order debe ser una lista de IDs de elementos."
+
+#: tracking/views/lists.py:309
+msgid "custom_order must contain integers."
+msgstr "custom_order debe contener números enteros."
+
+#: tracking/views/lists.py:312
+msgid "custom_order must not contain duplicates."
+msgstr "custom_order no puede contener duplicados."
+
+#: tracking/views/lists.py:316
+msgid "custom_order must contain all item ids for this list exactly once."
+msgstr ""
+"custom_order debe contener todos los IDs de elementos de esta lista "
+"exactamente una vez."
+
+#: tracking/views/lists.py:340
+msgid ""
+"You can only reorder items in your lists or lists where you collaborate."
+msgstr ""
+"Solo puedes reordenar elementos en tus listas o en las listas en las que "
+"colaboras."
+
+#: tracking/views/transfer.py:35
+msgid "format must be csv or zip"
+msgstr "format debe ser csv o zip"
+
+#: tracking/views/transfer.py:42
+msgid "file is required"
+msgstr "file es obligatorio"
+
+#: tracking/views/transfer.py:44
+#, python-format
+msgid "file must be at most %(size)s MB"
+msgstr "file debe pesar como máximo %(size)s MB"
+
+#: tracking/views/transfer.py:52
+#, python-format
+msgid "source is required (%(sources)s)."
+msgstr "source es obligatorio (%(sources)s)."
+
+#: tracking/views/transfer.py:55
+#, python-format
+msgid "source must be %(sources)s"
+msgstr "source debe ser %(sources)s"
+
+#: tracking/views/transfer.py:96
+msgid "format must be zip"
+msgstr "format debe ser zip"
+
+#: tracking/views/transfer.py:133 tracking/views/transfer.py:136
+#: tracking/views/transfer.py:160 tracking/views/transfer.py:163
+#: tracking/views/transfer.py:183 tracking/views/transfer.py:186
+msgid "Import job not found."
+msgstr "Importación no encontrada."
+
+#: tracking/views/transfer.py:188
+msgid "Only export jobs have a downloadable file."
+msgstr "Solo las exportaciones tienen un archivo descargable."
+
+#: tracking/views/transfer.py:194 tracking/views/transfer.py:198
+msgid "Export file not found."
+msgstr "Archivo de exportación no encontrado."
+
+#: tracking/views/watchlist.py:138
+msgid "This content has already been watched and cannot be added to watchlist."
+msgstr "Este contenido ya se ha visto y no se puede añadir a pendientes."
+
+#: tracking/views/watchlist.py:166
+msgid "media_type is required."
+msgstr "media_type es obligatorio."
+
+#: tracking/views/watchlist.py:168
+msgid "media_type must be one of: movie, tv."
+msgstr "media_type debe ser uno de: movie, tv."
+
+#: tracking/views/wetrakr.py:30
+msgid "WeTrakr API imports are not configured on this server."
+msgstr ""
+"La importación por API de WeTrakr no está configurada en este servidor."
+
+#: tracking/views/wetrakr.py:33
 msgid "A WeTrakr import is already running."
 msgstr "Ya hay una importación de WeTrakr en curso."
+
+#: tracking/watched_at.py:37
+msgid ""
+"Must be \"now\", \"unknown\", \"release_date\", or an ISO 8601 timestamp."
+msgstr ""
+"Debe ser \"now\", \"unknown\", \"release_date\" o una marca de tiempo ISO "
+"8601."
+
+#: tracking/wetrakr_api.py:104
+#, python-format
+msgid "WeTrakr API answered HTTP %(status)s."
+msgstr "La API de WeTrakr respondió HTTP %(status)s."
+
+#: tracking/wetrakr_api.py:138
+#, python-format
+msgid "Could not reach WeTrakr: %(error)s"
+msgstr "No se pudo contactar con WeTrakr: %(error)s"
+
+#: tracking/wetrakr_api.py:161
+msgid "WeTrakr returned an unreadable response."
+msgstr "WeTrakr devolvió una respuesta ilegible."
+
+#: tracking/wetrakr_api.py:168
+msgid "WeTrakr did not return usable tokens."
+msgstr "WeTrakr no devolvió tokens utilizables."

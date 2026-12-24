@@ -50,6 +50,8 @@
                 <div v-if="showLibraryMenu" class="absolute left-0 top-full w-40 bg-surface border border-surface-200 rounded-lg shadow-xl py-1 z-[120]">
                   <RouterLink to="/my-shows" @click="showLibraryMenu = false" class="dropdown-item">{{ t('page_my_shows') }}</RouterLink>
                   <RouterLink to="/my-movies" @click="showLibraryMenu = false" class="dropdown-item">{{ t('page_my_movies') }}</RouterLink>
+                  <RouterLink to="/my-anime" @click="showLibraryMenu = false" class="dropdown-item">{{ t('page_my_anime') }}</RouterLink>
+                  <RouterLink to="/my-manga" @click="showLibraryMenu = false" class="dropdown-item">{{ t('page_my_manga') }}</RouterLink>
                 </div>
               </Transition>
             </div>
@@ -143,6 +145,8 @@
               <RouterLink to="/search" @click="showMobileMenu = false" class="mobile-nav-link">{{ t('nav_discover') }}</RouterLink>
               <RouterLink to="/my-shows" @click="showMobileMenu = false" class="mobile-nav-link">{{ t('page_my_shows') }}</RouterLink>
               <RouterLink to="/my-movies" @click="showMobileMenu = false" class="mobile-nav-link">{{ t('page_my_movies') }}</RouterLink>
+              <RouterLink to="/my-anime" @click="showMobileMenu = false" class="mobile-nav-link">{{ t('page_my_anime') }}</RouterLink>
+              <RouterLink to="/my-manga" @click="showMobileMenu = false" class="mobile-nav-link">{{ t('page_my_manga') }}</RouterLink>
               <RouterLink to="/history" @click="showMobileMenu = false" class="mobile-nav-link">{{ t('history_title') }}</RouterLink>
               <RouterLink to="/watchlist" @click="showMobileMenu = false" class="mobile-nav-link">{{ t('page_watchlist') }}</RouterLink>
               <RouterLink to="/calendar" @click="showMobileMenu = false" class="mobile-nav-link">{{ t('nav_calendar') }}</RouterLink>
@@ -187,11 +191,12 @@ import { useThemeStore } from '@/stores/theme'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useI18n } from '@/i18n'
 import { MEDIA_TYPE } from '@/constants/tracking'
-import type { PersonSearchResult, UserCard } from '@/types/api'
+import { anilistLink } from '@/utils/animeManga'
+import type { AniListSearchResult, PersonSearchResult, UserCard } from '@/types/api'
 
-type SearchScope = 'all' | 'movies' | 'shows' | 'users' | 'people'
+type SearchScope = 'all' | 'movies' | 'shows' | 'anime' | 'manga' | 'users' | 'people'
 type SearchSubmission = { query: string; scope: SearchScope }
-type SearchPreviewItem = (UserCard & { kind: 'user' }) | (PersonSearchResult & { kind: 'person' }) | { id: number; media_type: (typeof MEDIA_TYPE)[keyof typeof MEDIA_TYPE] }
+type SearchPreviewItem = (UserCard & { kind: 'user' }) | (PersonSearchResult & { kind: 'person' }) | (AniListSearchResult & { kind: 'anilist' }) | { id: number; media_type: (typeof MEDIA_TYPE)[keyof typeof MEDIA_TYPE] }
 
 const auth = useAuthStore()
 const theme = useThemeStore()
@@ -214,9 +219,7 @@ watch(() => auth.user?.id, (userId) => { if (userId) void notifications.refreshU
 function scopeToQueryValue(scope: SearchScope) {
   if (scope === 'movies') return MEDIA_TYPE.MOVIE
   if (scope === 'shows') return MEDIA_TYPE.TV
-  if (scope === 'users') return 'users'
-  if (scope === 'people') return 'people'
-  return 'all'
+  return scope
 }
 
 function goSearch({ query, scope }: SearchSubmission) {
@@ -231,6 +234,10 @@ function goSearch({ query, scope }: SearchSubmission) {
 
 function goToPreviewItem(item: SearchPreviewItem) {
   if ('kind' in item) {
+    if (item.kind === 'anilist') {
+      router.push(anilistLink(item))
+      return
+    }
     if (item.kind === 'person') {
       router.push(`/people/${item.id}`)
       return
