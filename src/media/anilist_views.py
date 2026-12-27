@@ -40,7 +40,8 @@ class AniListUnavailable(APIException):
             super().__init__(detail={'detail': _('Resource not found.')})
             self.status_code = status.HTTP_404_NOT_FOUND
         elif isinstance(exc, AniListRateLimitError):
-            super().__init__(detail={'error_code': AniListErrorCode.ANILIST_RATE_LIMITED, 'detail': exc.message})
+            message = _('AniList is rate limiting requests. Try again in a minute.')
+            super().__init__(detail={'error_code': AniListErrorCode.ANILIST_RATE_LIMITED, 'detail': message})
             self.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         else:
             super().__init__(detail={'detail': _('AniList is unavailable right now.')})

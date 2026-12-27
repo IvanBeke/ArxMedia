@@ -178,6 +178,18 @@ def test_refresh_reports_why_it_failed(auth_client, mocker, response, code):
     assert auth_client.post('/api/media/anilist/1/refresh/').status_code == code
 
 
+def test_rate_limit_response_does_not_echo_the_exception(auth_client, mocker):
+    mocker.patch.object(anilist, 'media_detail', side_effect=AniListRateLimitError('internal details'))
+
+    response = auth_client.post('/api/media/anilist/1/refresh/')
+
+    assert response.status_code == 503
+    assert response.data == {
+        'error_code': 'ANILIST_RATE_LIMITED',
+        'detail': 'AniList is rate limiting requests. Try again in a minute.',
+    }
+
+
 def test_refresh_stores_the_new_copy(auth_client, mocker):
     store_media(media_fields(_node()))
     _respond(mocker, _Response(body={'data': {'Media': _node(episodes=24)}}))
