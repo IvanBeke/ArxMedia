@@ -106,6 +106,10 @@ def parse_anilist_snapshot(content: bytes) -> ParsedImport:
             'invalid_count': invalid,
             'summary': summary,
             'total_items': seen,
+            'files': [
+                {'file': media_type, 'status': 'processed', 'records_seen': len(snapshot[media_type]), 'error': ''}
+                for media_type in AniListMediaType.values
+            ],
             'warnings': warnings,
             'warnings_total': invalid,
             'warnings_truncated': invalid > len(warnings),

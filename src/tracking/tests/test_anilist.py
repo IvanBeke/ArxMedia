@@ -295,6 +295,13 @@ class TestSnapshot:
         assert len(snapshot['anime']) == 1
         assert snapshot['manga'] == []
 
+    def test_report_lists_the_records_of_each_type(self):
+        content = json.dumps(_snapshot(anime=[_entry(1), _entry(2)])).encode()
+
+        files = parse_anilist_snapshot(content).report['files']
+
+        assert [(row['file'], row['records_seen']) for row in files] == [('anime', 2), ('manga', 0)]
+
     @pytest.mark.parametrize(('points', 'score'), [(0, None), (3, 1), (84, 8), (85, 9), (100, 10)])
     def test_scores_and_statuses(self, points, score):
         snapshot = _snapshot(anime=[_entry(1, score=points, status='REPEATING', updatedAt=0)])
