@@ -169,7 +169,6 @@ class CallbackView(ApiImportView):
         schedules = list(schedules_for(connection.user, self.provider.source))
         for schedule in schedules:
             schedule.next_run_at = compute_next_run(schedule.run_at, timezone.now())
-            schedule.last_error = ''
             schedule.sync_state = {}
             schedule.pending_sync_state = {}
             schedule.save()

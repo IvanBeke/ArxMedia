@@ -5,7 +5,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from django.utils import timezone
 
-from tracking.api_imports import has_active_job
+from tracking.api_imports import has_active_job, last_run
 from tracking.fields import decrypt_text, encrypt_text
 from tracking.import_engine import apply_imported_lists, apply_item_records, delete_missing_rows
 from tracking.models import (
@@ -103,7 +103,7 @@ class TestConnect:
         self, auth_client, user, wetrakr, queued, django_capture_on_commit_callbacks
     ):
         _connection(user, needs_reconnect=True)
-        schedule = _schedule(user, sync_state={'groups': {TRACKING: '2026-01-01T00:00:00Z'}}, last_error='rejected')
+        schedule = _schedule(user, sync_state={'groups': {TRACKING: '2026-01-01T00:00:00Z'}})
 
         with django_capture_on_commit_callbacks(execute=True):
             response = _callback(auth_client)
@@ -111,7 +111,7 @@ class TestConnect:
         schedule.refresh_from_db()
         assert response['Location'] == '/data?wetrakr=connected'
         assert not WetrakrConnection.objects.get(user=user).needs_reconnect
-        assert (schedule.sync_state, schedule.last_error) == ({}, '')
+        assert schedule.sync_state == {}
         queued['tracking.run_scheduled_import'].assert_called_once_with(schedule.id)
 
     def test_confirm_daily_creates_the_first_time_and_its_job(
@@ -270,7 +270,7 @@ class TestRuns:
         wetrakr.client.return_value.last_activities.assert_not_called()
         assert wetrakr.fetch.call_args.args[1] == SYNC_GROUPS
 
-    def test_failed_fetch_is_reported_on_the_time_and_job(self, user, wetrakr):
+    def test_failed_fetch_is_reported_on_the_job(self, user, wetrakr):
         _connection(user)
         schedule = _schedule(user)
         job = tasks.create_job(user, schedule.import_mode)
@@ -278,9 +278,17 @@ class TestRuns:
 
         run_scheduled_import(schedule.id, job.id)
 
-        schedule.refresh_from_db()
         job.refresh_from_db()
-        assert schedule.last_error == 'WeTrakr is down'
+        assert (job.status, job.error_message) == ('failed', 'WeTrakr is down')
+        assert last_run(user.id, 'wetrakr')['error'] == 'WeTrakr is down'
+
+    def test_fetch_failing_before_there_is_a_job_still_leaves_one(self, user, wetrakr):
+        _connection(user)
+        wetrakr.fetch.side_effect = WetrakrError('WeTrakr is down')
+
+        run_scheduled_import(_schedule(user).id)
+
+        job = DataTransferJob.objects.get(user=user)
         assert (job.status, job.error_message) == ('failed', 'WeTrakr is down')
 
     def test_token_rejected_twice_asks_to_reconnect(self, user, wetrakr):

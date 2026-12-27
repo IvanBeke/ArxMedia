@@ -118,14 +118,13 @@ export interface ScheduledImport { id?: number; run_at: string; import_mode: Dat
 export interface RecurrentImport extends ScheduledImport {
   id: number
   next_run_at: string | null
-  last_run_at: string | null
-  last_error: string
 }
 export type ApiImportProvider = 'wetrakr' | 'anilist'
 export interface ApiImportConnection {
   pending: boolean
   needs_reconnect: boolean
   schedules: RecurrentImport[]
+  last_run?: { at: string; error: string } | null
   access_expires_at?: string | null
   anilist_username?: string
 }

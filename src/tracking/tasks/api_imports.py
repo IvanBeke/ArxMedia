@@ -84,6 +84,8 @@ def _run_import(
         if not isinstance(exc, provider.error_class):
             logger.exception('%s import for user %s could not start', provider.source, user.id)
         message = getattr(exc, 'message', None) or str(exc) or exc.__class__.__name__
+        # Scheduled runs create their job after downloading. Create it here too, to record the failure.
+        job = job or create_job(user, provider.source, import_mode)
         _fail_job(job, message)
         return _Outcome(job, error=message)
     return _Outcome(job, stamps=snapshot.stamps)
@@ -126,12 +128,6 @@ def dispatch_api_imports() -> dict[str, int]:
             run_scheduled_import.delay(schedule.id)
             queued += 1
     return {'resolved': resolved, 'queued': queued}
-
-
-def _record_run(schedule: RecurrentImport, **fields) -> None:
-    now = timezone.now()
-    # A queryset update does nothing if the time was removed while this run was in progress.
-    RecurrentImport.objects.filter(id=schedule.id).update(**fields, last_run_at=now, updated_at=now)
 
 
 def _skip_reason(connection, schedule: RecurrentImport, job: DataTransferJob | None) -> str | None:
@@ -179,14 +175,13 @@ def run_scheduled_import(schedule_id: int, job_id: int | None = None) -> dict[st
 def _record_outcome(schedule: RecurrentImport, outcome: _Outcome) -> dict[str, str]:
     job = outcome.job
     if outcome.error or job is None:
-        _record_run(schedule, last_error=outcome.error)
         return {'status': 'error'}
     failed = job.status == DataTransferStatus.FAILED
-    _record_run(
-        schedule,
+    # A queryset update does nothing if the time was removed while this run was in progress.
+    RecurrentImport.objects.filter(id=schedule.id).update(
         last_job=job,
-        last_error=job.error_message if failed else '',
         pending_sync_state={} if failed else {'stamps': outcome.stamps},
+        updated_at=timezone.now(),
     )
     return {'status': job.status}
 

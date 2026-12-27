@@ -17,10 +17,10 @@
     <div v-else-if="connection" class="space-y-2">
       <p class="text-xs text-secondary">
         {{ t('api_import_next_run') }}: {{ nextRun ? formatDateTimeByLocale(nextRun) : '—' }}
-        · {{ t('api_import_last_run') }}: {{ lastRun?.last_run_at ? formatDateTimeByLocale(lastRun.last_run_at) : '—' }}
+        · {{ t('api_import_last_run') }}: {{ connection.last_run ? formatDateTimeByLocale(connection.last_run.at) : '—' }}
       </p>
       <p v-if="connection.needs_reconnect" role="alert" class="text-xs text-amber-400">{{ text('api_import_reconnect') }}</p>
-      <p v-if="lastRun?.last_error" class="text-xs text-red-400">{{ lastRun.last_error }}</p>
+      <p v-if="connection.last_run?.error" class="text-xs text-red-400">{{ connection.last_run.error }}</p>
       <div class="flex flex-wrap gap-2">
         <button v-if="connection.needs_reconnect" type="button" class="btn-primary text-sm" :disabled="busy" @click="connect">{{ text('api_import_connect') }}</button>
         <template v-else>
@@ -67,7 +67,8 @@ import { getApiErrorMessage } from '@/utils/errors'
 import { instantEpochMs } from '@/utils/temporal'
 import type { ApiImportForm, ApiImportModalVariant, ApiImportProvider, ApiImportResult, ApiImportStatus, DataTransferJob, ScheduledImport } from '@/types/api'
 
-const props = defineProps<{ provider: ApiImportProvider }>()
+/** `finishedJobs` changes when an import ends, so the last run and its error are read again. */
+const props = defineProps<{ provider: ApiImportProvider; finishedJobs?: number }>()
 const emit = defineEmits<{ (e: 'active'): void; (e: 'started', job: DataTransferJob): void }>()
 const { t } = useI18n()
 
@@ -134,10 +135,6 @@ const nextRun = computed(() => {
   const upcoming = (connection.value?.schedules ?? []).flatMap((schedule) => schedule.next_run_at ?? [])
   return upcoming.sort((a, b) => instantEpochMs(a) - instantEpochMs(b))[0] ?? null
 })
-const lastRun = computed(() => {
-  const ran = (connection.value?.schedules ?? []).filter((schedule) => schedule.last_run_at)
-  return ran.sort((a, b) => instantEpochMs(b.last_run_at!) - instantEpochMs(a.last_run_at!))[0] ?? null
-})
 const stateText = computed(() => {
   if (connection.value?.pending) return t('api_import_pending')
   if (connection.value?.needs_reconnect) return t('api_import_needs_reconnect')
@@ -148,6 +145,8 @@ const stateClass = computed(() => {
   return 'text-emerald-400'
 })
 
+watch(() => props.finishedJobs, () => void loadStatus(false))
+
 watch(() => connection.value?.pending, (pending) => {
   if (pending) modalOpen.value = true
 })
@@ -156,10 +155,11 @@ function toSchedules(schedules: ScheduledImport[]): ScheduledImport[] {
   return schedules.map(({ id, run_at, import_mode }) => ({ id, run_at, import_mode }))
 }
 
-async function loadStatus() {
+/** `announce` is off for reloads, so they do not switch the tab the user is on. */
+async function loadStatus(announce = true) {
   try {
     status.value = await endpoints.status()
-    if (status.value.connection) emit('active')
+    if (announce && status.value.connection) emit('active')
   } catch {
     status.value = null
   } finally {

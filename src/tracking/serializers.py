@@ -8,7 +8,7 @@ from rest_framework import serializers
 
 from media.serializers import AniListMediaSerializer
 
-from .api_imports import schedules_for
+from .api_imports import last_run, schedules_for
 from .choices import (
     AnimeMangaStatus,
     ApiImportFrequency,
@@ -409,7 +409,7 @@ class RecurrentImportSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = RecurrentImport
-        fields = ['id', 'run_at', 'import_mode', 'next_run_at', 'last_run_at', 'last_error']
+        fields = ['id', 'run_at', 'import_mode', 'next_run_at']
         read_only_fields = fields
 
 
@@ -417,25 +417,32 @@ def _schedule_list(user_id, source: str):
     return RecurrentImportSerializer(schedules_for(user_id, source).order_by('run_at'), many=True).data
 
 
-class WetrakrConnectionSerializer(serializers.ModelSerializer):
+class _ConnectionSerializer(serializers.ModelSerializer):
+    import_source: str
+
     schedules = serializers.SerializerMethodField()
+    last_run = serializers.SerializerMethodField()
+
+    def get_schedules(self, connection):
+        return _schedule_list(connection.user_id, self.import_source)
+
+    def get_last_run(self, connection):
+        return last_run(connection.user_id, self.import_source)
+
+
+class WetrakrConnectionSerializer(_ConnectionSerializer):
+    import_source = DataTransferSource.WETRAKR
 
     class Meta:
         model = WetrakrConnection
-        fields = ['pending', 'needs_reconnect', 'schedules']
+        fields = ['pending', 'needs_reconnect', 'schedules', 'last_run']
         read_only_fields = ['pending', 'needs_reconnect']
 
-    def get_schedules(self, connection):
-        return _schedule_list(connection.user_id, DataTransferSource.WETRAKR)
 
-
-class AniListConnectionSerializer(serializers.ModelSerializer):
-    schedules = serializers.SerializerMethodField()
+class AniListConnectionSerializer(_ConnectionSerializer):
+    import_source = DataTransferSource.ANILIST
 
     class Meta:
         model = AniListConnection
-        fields = ['pending', 'needs_reconnect', 'access_expires_at', 'anilist_username', 'schedules']
+        fields = ['pending', 'needs_reconnect', 'access_expires_at', 'anilist_username', 'schedules', 'last_run']
         read_only_fields = ['pending', 'needs_reconnect', 'access_expires_at', 'anilist_username']
-
-    def get_schedules(self, connection):
-        return _schedule_list(connection.user_id, DataTransferSource.ANILIST)

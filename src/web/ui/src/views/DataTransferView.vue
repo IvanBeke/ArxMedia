@@ -46,7 +46,7 @@
               </select>
             </div>
 
-            <ApiImportPanel v-show="wetrakrSource === 'api'" provider="wetrakr" @active="wetrakrSource = 'api'" @started="followJob" />
+            <ApiImportPanel v-show="wetrakrSource === 'api'" provider="wetrakr" :finished-jobs="finishedJobs" @active="wetrakrSource = 'api'" @started="followJob" />
 
             <div v-show="wetrakrSource === 'zip'" class="space-y-2">
               <label class="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-surface-200 bg-surface px-3 py-2 text-sm transition-colors hover:border-brand-500/60 hover:bg-surface-200">
@@ -72,7 +72,7 @@
 
           <div class="rounded-lg border border-surface-200 bg-surface-100 p-4">
             <h3 class="text-primary font-medium mb-2">AniList</h3>
-            <ApiImportPanel provider="anilist" @started="followJob" />
+            <ApiImportPanel provider="anilist" :finished-jobs="finishedJobs" @started="followJob" />
           </div>
 
           <div class="rounded-lg border border-surface-200 bg-surface-100 p-4">
@@ -625,6 +625,7 @@ const confirmErrorMessage = computed(() => {
 
 let timer: ReturnType<typeof setInterval> | null = null
 const pollError = ref('')
+const finishedJobs = ref(0)
 
 async function pollJob(jobId: number) {
   if (timer !== null) clearInterval(timer)
@@ -645,6 +646,7 @@ async function pollJob(jobId: number) {
       ) {
         if (timer !== null) clearInterval(timer)
         timer = null
+        finishedJobs.value += 1
         await loadJobs()
       }
     } catch {

@@ -21,7 +21,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock('@/api', () => ({ trackingAPI: api }))
 
-const schedule = { id: 1, run_at: '06:00', import_mode: 'new_items', next_run_at: null, last_run_at: null, last_error: '' } as const
+const schedule = { id: 1, run_at: '06:00', import_mode: 'new_items', next_run_at: null } as const
 
 function connected(overrides: Partial<NonNullable<ApiImportStatus['connection']>> = {}): ApiImportStatus {
   return { configured: true, connection: { pending: false, needs_reconnect: false, schedules: [{ ...schedule }], ...overrides } }
@@ -71,6 +71,18 @@ describe.each([
 
     expect(confirm).toHaveBeenCalledWith({ frequency: 'once', run_at: '03:00', import_mode: 'mirror_imported_set' })
     expect(wrapper.emitted('started')).toEqual([[{ id: 7 }]])
+  })
+
+  it('shows the last error and reads it again when an import finishes', async () => {
+    const wrapper = await mountPanel(connected({ last_run: { at: '2026-01-02T03:00:00Z', error: 'Source is down' } }))
+    expect(wrapper.text()).toContain('Source is down')
+
+    getStatus.mockResolvedValue(connected({ last_run: { at: '2026-01-02T04:00:00Z', error: '' } }))
+    await wrapper.setProps({ finishedJobs: 1 })
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Source is down')
+    expect(wrapper.emitted('active')).toHaveLength(1)
   })
 
   it('syncs now with the chosen mode', async () => {

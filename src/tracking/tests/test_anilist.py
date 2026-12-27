@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from media.anilist import AniListAuthError, anilist, media_fields, store_media
 from tracking import anilist_api
-from tracking.api_imports import get_provider
+from tracking.api_imports import get_provider, last_run
 from tracking.models import (
     AniListConnection,
     AnimeMangaEntry,
@@ -278,6 +278,37 @@ class TestGenericTasks:
         job.refresh_from_db()
         assert job.status == 'done'
         assert AnimeMangaEntry.objects.get(user=user).progress == 3
+
+
+class TestLastRun:
+    def _job(self, user, status, error='', data_format='json'):
+        return DataTransferJob.objects.create(
+            user=user, job_type='import', source='anilist', data_format=data_format,
+            status=status, error_message=error,
+        )
+
+    def test_a_later_successful_run_clears_the_error(self, auth_client, user):
+        _connection(user)
+        self._job(user, 'failed', 'AniList is down')
+        assert auth_client.get(f'{URL}status/').data['connection']['last_run']['error'] == 'AniList is down'
+
+        latest = self._job(user, 'done')
+
+        assert auth_client.get(f'{URL}status/').data['connection']['last_run'] == {'at': latest.created_at, 'error': ''}
+
+    def test_the_error_stays_while_the_next_run_is_in_progress(self, user):
+        self._job(user, 'failed', 'AniList is down')
+        running = self._job(user, 'processing')
+
+        assert last_run(user.id, 'anilist') == {'at': running.created_at, 'error': 'AniList is down'}
+
+    def test_file_uploads_and_cancelled_runs_set_no_error(self, user):
+        self._job(user, 'failed', 'Bad file', data_format='zip')
+        assert last_run(user.id, 'anilist') is None
+
+        self._job(user, 'cancelled')
+
+        assert last_run(user.id, 'anilist')['error'] == ''
 
 
 class TestSnapshot:

@@ -105,6 +105,19 @@ def has_active_job(user, source: str, *, exclude_job_id: int | None = None) -> b
     return jobs.exists()
 
 
+def last_run(user_id: int, source: str) -> dict | None:
+    """When the latest API import started, and the error of the latest finished one."""
+    jobs = DataTransferJob.objects.filter(
+        user_id=user_id, job_type=DataTransferJobType.IMPORT, source=source, data_format=DataTransferFormat.JSON
+    ).order_by('-created_at', '-id')
+    latest = jobs.first()
+    if latest is None:
+        return None
+    finished = jobs.filter(status__in=(DataTransferStatus.DONE, DataTransferStatus.FAILED)).first()
+    error = finished.error_message if finished and finished.status == DataTransferStatus.FAILED else ''
+    return {'at': latest.created_at, 'error': error}
+
+
 def _settled_state(schedule: RecurrentImport, pending: dict, job) -> dict:
     if job is None:
         # The outcome is unknown (the job was cleaned up): start over with a full read.

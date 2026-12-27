@@ -435,8 +435,6 @@ class RecurrentImport(models.Model):
     run_at = models.TimeField()
     import_mode = models.CharField(max_length=32, choices=DataImportMode.choices, default=DataImportMode.UPDATE_EXISTING)
     next_run_at = models.DateTimeField(null=True, blank=True)
-    last_run_at = models.DateTimeField(null=True, blank=True)
-    last_error = models.TextField(blank=True)
     last_job = models.ForeignKey(DataTransferJob, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     sync_state = models.JSONField(default=dict, blank=True)
     pending_sync_state = models.JSONField(default=dict, blank=True)
