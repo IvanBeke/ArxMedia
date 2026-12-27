@@ -72,7 +72,7 @@ def _yamtrack_tv_collections(status: str, score: int | None, collections: set[st
 def _yamtrack_episode_collections(status: str, end_at, progressed_at, collections: set[str]) -> None:
     # Episode watches are recorded via progress events; a progressed
     # timestamp (even without end_date/status) marks the episode watched.
-    if status in {'Completed', 'In progress', 'Paused', 'Dropped'} or not status and (end_at or progressed_at):
+    if status in {'Completed', 'In progress', 'Paused', 'Dropped'} or (not status and (end_at or progressed_at)):
         collections.add(WATCH_HISTORY_COLLECTION)
 
 
