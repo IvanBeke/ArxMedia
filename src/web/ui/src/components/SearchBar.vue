@@ -40,7 +40,7 @@
         v-for="option in scopeOptions"
         :key="`inline-${option.value}`"
         type="button"
-        class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors min-h-[44px] sm:min-h-0"
+        class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
         :class="localScope === option.value ? 'bg-brand-500 text-white' : 'text-muted hover:bg-surface-100 hover:text-primary'"
         @mousedown.prevent
         @click="setScope(option.value)"
