@@ -209,6 +209,8 @@ def _anime_manga_backup_record(item, index: int, errors: _InvalidRowCounter):
         started_on=_backup_date(item.get('started_on')),
         completed_on=_backup_date(item.get('completed_on')),
         status_at=_parse_watched_at(item.get('source_updated_at')),
+        created_at=_parse_watched_at(item.get('created_at')),
+        updated_at=_parse_watched_at(item.get('updated_at')),
         origin='anime_manga.json',
     )
 

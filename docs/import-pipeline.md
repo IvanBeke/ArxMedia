@@ -43,6 +43,7 @@ WeTrakr and AniList share `src/tracking/api_imports.py`, `tasks/api_imports.py` 
 
 - Sources: AniList API, Yamtrack CSV (`anilist` and `mal` rows; other sources are skipped) and ArxMedia backups (`anime_manga.json`).
 - MAL ids are resolved by the `tracking.resolve_anilist_ids` stage, which also fetches titles missing from the local catalog in batches. Unmatched and ambiguous ids are skipped with `unresolved_mal_id` or `ambiguous_mal_id` warnings.
+- An entry's `created_at` and `updated_at` come from the source: its own timestamps first, then the start and completion dates. AniList entries with none of these are dated a day before the oldest one in the lists.
 - `mirror_imported_set` leaves anime and manga exactly as the import has them, so skipped titles are removed and a source with none empties the list. ArxMedia backups without `anime_manga.json` do not touch them. Movies and TV never delete anime or manga, or the other way round.
 
 ## Limits

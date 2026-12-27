@@ -3,8 +3,9 @@
 The snapshot is the JSON built by ``tracking.anilist_api.fetch_snapshot``.
 """
 
+import dataclasses
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.utils.translation import gettext as _
@@ -43,7 +44,7 @@ def _score(value) -> int | None:
     return max(1, min(10, int((points / 10).quantize(Decimal(1), rounding=ROUND_HALF_UP))))
 
 
-def _updated_at(value) -> datetime | None:
+def _timestamp(value) -> datetime | None:
     timestamp = _safe_int(value)
     return datetime.fromtimestamp(timestamp, tz=UTC) if timestamp else None
 
@@ -60,8 +61,26 @@ def _record(entry: dict, media_type: str, anilist_id: int, status: str) -> Anime
         score=_score(entry.get('score')),
         started_on=fuzzy_date(entry.get('startedAt')),
         completed_on=fuzzy_date(entry.get('completedAt')),
-        status_at=_updated_at(entry.get('updatedAt')),
+        status_at=_timestamp(entry.get('updatedAt')),
+        created_at=_timestamp(entry.get('createdAt')),
         origin=media_type,
+    )
+
+
+def _known_dates(record: AnimeMangaRecord) -> list[datetime]:
+    days = [
+        datetime.combine(day, time.min, tzinfo=UTC) for day in (record.started_on, record.completed_on) if day
+    ]
+    return [*days, *(moment for moment in (record.created_at, record.status_at) if moment)]
+
+
+def _date_undated(records: list[AnimeMangaRecord]) -> tuple[AnimeMangaRecord, ...]:
+    """Entries AniList has no date for are dated before all the others, so they sort as the least recent."""
+    oldest = min((moment for record in records for moment in _known_dates(record)), default=None)
+    before = oldest - timedelta(days=1) if oldest else None
+    return tuple(
+        record if _known_dates(record) else dataclasses.replace(record, created_at=before, updated_at=before)
+        for record in records
     )
 
 
@@ -96,7 +115,7 @@ def parse_anilist_snapshot(content: bytes) -> ParsedImport:
         for media_type in AniListMediaType.values
     }
     return ParsedImport(
-        records=tuple(records),
+        records=_date_undated(records),
         # The snapshot holds both complete lists, so an empty one is meaningful.
         collections_present=frozenset(AniListMediaType.values),
         invalid_count=invalid,

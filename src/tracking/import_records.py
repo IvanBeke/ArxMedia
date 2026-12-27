@@ -136,6 +136,8 @@ class AnimeMangaRecord:
     started_on: date | None = None
     completed_on: date | None = None
     status_at: datetime | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None  # only backups know it apart from `status_at`
     origin: str = ''
 
     def sort_key(self) -> tuple:

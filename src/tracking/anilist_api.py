@@ -25,7 +25,7 @@ query ($userId: Int, $type: MediaType, $chunk: Int, $perChunk: Int) {{
     hasNextChunk
     lists {{
       entries {{
-        mediaId status score(format: POINT_100) progress progressVolumes updatedAt
+        mediaId status score(format: POINT_100) progress progressVolumes createdAt updatedAt
         startedAt {{ year month day }}
         completedAt {{ year month day }}
         media {{ {MEDIA_FIELDS} }}

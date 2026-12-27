@@ -311,6 +311,48 @@ class TestLastRun:
         assert last_run(user.id, 'anilist')['error'] == ''
 
 
+class TestEntryDates:
+    def _import(self, user, mode='update_existing', **fields):
+        _import_snapshot(user, _snapshot(anime=[_entry(1, **fields)]), mode)
+        return AnimeMangaEntry.objects.get(user=user)
+
+    @pytest.mark.usefixtures('_inline_pipeline')
+    def test_anilist_timestamps_are_kept(self, user):
+        entry = self._import(user, createdAt=1_600_000_000, updatedAt=1_700_000_000)
+
+        assert (entry.created_at.timestamp(), entry.updated_at.timestamp()) == (1_600_000_000, 1_700_000_000)
+
+    @pytest.mark.usefixtures('_inline_pipeline')
+    def test_missing_timestamps_fall_back_to_the_entry_dates(self, user):
+        entry = self._import(
+            user, createdAt=0, updatedAt=0,
+            startedAt={'year': 2020, 'month': 1, 'day': 2}, completedAt={'year': 2020, 'month': 3, 'day': 4},
+        )
+
+        assert timezone.localdate(entry.created_at) == date(2020, 1, 2)
+        assert timezone.localdate(entry.updated_at) == date(2020, 3, 4)
+
+    @pytest.mark.usefixtures('_inline_pipeline')
+    def test_entries_without_any_date_sort_as_the_oldest(self, auth_client, user):
+        undated = _entry(2, updatedAt=0, startedAt=None)
+        _import_snapshot(user, _snapshot(anime=[_entry(1, updatedAt=1_600_000_000, startedAt=None), undated]))
+
+        response = auth_client.get(f'{LIST_URL}?sort=updated&direction=desc')
+
+        assert [row['media']['anilist_id'] for row in response.data['results']] == [1, 2]
+        assert AnimeMangaEntry.objects.get(media__anilist_id=2).updated_at.timestamp() == 1_600_000_000 - 86400
+
+    @pytest.mark.usefixtures('_inline_pipeline')
+    @pytest.mark.parametrize(('mode', 'corrected'), [('update_existing', True), ('new_items', False)])
+    def test_the_next_sync_corrects_existing_entries(self, user, mode, corrected):
+        first = self._import(user, updatedAt=1_700_000_000)
+        AnimeMangaEntry.objects.filter(pk=first.pk).update(created_at=timezone.now())
+
+        entry = self._import(user, mode, createdAt=1_600_000_000, updatedAt=1_700_000_000)
+
+        assert (entry.created_at.timestamp() == 1_600_000_000) is corrected
+
+
 class TestSnapshot:
     def test_fetch_folds_entries_repeated_by_custom_lists(self, mocker):
         def graphql(query, variables, **kwargs):
@@ -453,6 +495,8 @@ def test_backup_round_trip(user, user2):
         started_on=date(2024, 1, 2),
     )
     export = DataTransferJob.objects.create(user=user, job_type='export', data_format='zip')
+    stamps = {'created_at': timezone.now() - timedelta(days=30), 'updated_at': timezone.now() - timedelta(days=10)}
+    AnimeMangaEntry.objects.filter(user=user).update(**stamps)
     export_user_data(export.id)
     export.refresh_from_db()
     with export.output_file.open('rb') as handle:
@@ -463,6 +507,7 @@ def test_backup_round_trip(user, user2):
     _run_import(user2, 'arxmedia', 'zip', content, 'new_items')
 
     entry = AnimeMangaEntry.objects.get(user=user2)
+    assert (entry.created_at, entry.updated_at) == (stamps['created_at'], stamps['updated_at'])
     assert (entry.status, entry.progress, entry.progress_volumes, entry.score, entry.started_on) == (
         'paused', 4, 2, 6, date(2024, 1, 2),
     )

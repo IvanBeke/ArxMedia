@@ -57,6 +57,11 @@ def anime_manga_record(row: dict, media_type: str, score: int | None) -> AnimeMa
         score=score,
         started_on=_local_date(row.get('start_date')),
         completed_on=_local_date(row.get('end_date')),
-        status_at=_parse_watched_at(row.get('progressed_at')) or _parse_watched_at(row.get('created_at')),
+        status_at=next(
+            (moment for column in ('progressed_at', 'end_date', 'start_date', 'created_at')
+             if (moment := _parse_watched_at(row.get(column)))),
+            None,
+        ),
+        created_at=_parse_watched_at(row.get('created_at')),
         origin='yamtrack.csv',
     )
