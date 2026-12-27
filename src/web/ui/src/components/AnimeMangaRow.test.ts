@@ -35,6 +35,14 @@ describe('AnimeMangaRow', () => {
     expect(wrapper.find('details').exists()).toBe(false)
   })
 
+  it('shows the start and completion dates the entry has', () => {
+    const both = mountRow(animeMangaEntry({ started_on: '2026-01-02', completed_on: '2026-03-04' }), false)
+    const none = mountRow(animeMangaEntry({ started_on: null, completed_on: null }), false)
+
+    expect(both.get('[data-testid="dates"]').text()).toBe('· Started 02/01/2026 · Completed 04/03/2026')
+    expect(none.find('[data-testid="dates"]').exists()).toBe(false)
+  })
+
   it('shows manga volumes and reading statuses', () => {
     const media = anilistMedia({ media_type: 'manga', format: '', chapters: null, volumes: 10 })
     const wrapper = mountRow(animeMangaEntry({ media, progress_volumes: 3 }), false)

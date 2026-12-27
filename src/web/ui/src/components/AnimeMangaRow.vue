@@ -30,6 +30,7 @@
         <p class="mt-2 text-sm text-secondary">
           <span>{{ entry.progress }}/{{ total || '?' }}</span>
           <span v-if="media.media_type === 'manga'"> · {{ t('anime_manga_volumes_short') }} {{ entry.progress_volumes }}/{{ media.volumes || '?' }}</span>
+          <span v-if="dates" data-testid="dates"> · {{ dates }}</span>
         </p>
 
         <p class="mt-1 text-xs text-muted">
@@ -46,6 +47,7 @@ import AnimeMangaStatusMenu from '@/components/AnimeMangaStatusMenu.vue'
 import UserRating from '@/components/UserRating.vue'
 import { useI18n } from '@/i18n'
 import { ANIME_MANGA_STATUS_CLASSES, anilistFormatLabel, anilistLink, animeMangaStatusLabel } from '@/utils/animeManga'
+import { formatIsoAsDDMMYYYY } from '@/utils/temporal'
 import type { AnimeMangaEntry } from '@/types/api'
 
 const props = withDefaults(defineProps<{ entry: AnimeMangaEntry; editable?: boolean }>(), { editable: false })
@@ -56,6 +58,13 @@ const media = computed(() => props.entry.media)
 const link = computed(() => anilistLink(media.value))
 const total = computed(() => (media.value.media_type === 'anime' ? media.value.episodes : media.value.chapters))
 const statusClass = computed(() => ANIME_MANGA_STATUS_CLASSES[props.entry.status])
+const dates = computed(() => {
+  const { started_on: started, completed_on: completed } = props.entry
+  return [
+    started ? t('anime_manga_started_on', { date: formatIsoAsDDMMYYYY(started) }) : '',
+    completed ? t('anime_manga_completed_on', { date: formatIsoAsDDMMYYYY(completed) }) : '',
+  ].filter(Boolean).join(' · ')
+})
 </script>
 
 <style scoped src="../assets/rowControls.css"></style>
