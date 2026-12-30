@@ -30,6 +30,7 @@ from .models import (
     UserMediaStatus,
     WatchEntry,
     WetrakrConnection,
+    WetrakrFailedSend,
 )
 
 
@@ -435,8 +436,19 @@ class WetrakrConnectionSerializer(_ConnectionSerializer):
 
     class Meta:
         model = WetrakrConnection
-        fields = ['pending', 'needs_reconnect', 'schedules', 'last_run']
-        read_only_fields = ['pending', 'needs_reconnect']
+        fields = ['pending', 'needs_reconnect', 'two_way_sync', 'schedules', 'last_run']
+        read_only_fields = ['pending', 'needs_reconnect', 'two_way_sync']
+
+
+class WetrakrFailedSendSerializer(serializers.ModelSerializer):
+    title = serializers.CharField(read_only=True)
+    stopped = serializers.ReadOnlyField()
+
+    class Meta:
+        model = WetrakrFailedSend
+        fields = [
+            'id', 'action', 'media_type', 'tmdb_id', 'title', 'args', 'attempts', 'stopped', 'last_error', 'created_at',
+        ]
 
 
 class AniListConnectionSerializer(_ConnectionSerializer):

@@ -44,7 +44,7 @@ describe.each([
   }
 
   function button(wrapper: Awaited<ReturnType<typeof mountPanel>>, text: string) {
-    const found = wrapper.findAll('button').find((item) => item.text() === text)
+    const found = wrapper.findAll('button').find((item) => (item.text() || item.attributes('aria-label')) === text)
     if (!found) throw new Error(`No "${text}" button`)
     return found
   }
@@ -121,15 +121,18 @@ describe.each([
   it('offers only reconnect and disconnect once access expired', async () => {
     const wrapper = await mountPanel(connected({ needs_reconnect: true }))
 
-    expect(wrapper.findAll('button').map((item) => item.text())).toEqual([`Connect ${name}`, 'Disconnect'])
+    const labels = wrapper.findAll('button').map((item) => item.text() || item.attributes('aria-label'))
+    const info = provider === 'wetrakr' ? ['About the sync modes'] : []
+    // The last two belong to the disconnect confirmation, closed until asked for.
+    expect(labels).toEqual([`Connect ${name}`, 'Disconnect', ...info, 'Cancel', 'Disconnect'])
   })
 
-  it('shows the token expiry, revoke link and overwrite note only for AniList', async () => {
+  it('links to the provider to revoke access and shows the token expiry only for AniList', async () => {
     const wrapper = await mountPanel(connected({ access_expires_at: '2027-12-01T10:00:00Z' }))
     const isAniList = provider === 'anilist'
+    const revokeUrl = isAniList ? 'https://anilist.co/settings/apps' : 'https://wetrakr.com/profile/settings/connectedapps'
 
     expect(wrapper.text().includes('Access expires on December 1, 2027.')).toBe(isAniList)
-    expect(wrapper.text().includes('Imports overwrite status changes made here.')).toBe(isAniList)
-    expect(wrapper.find('a[href="https://anilist.co/settings/apps"]').exists()).toBe(isAniList)
+    expect(wrapper.get(`a[href="${revokeUrl}"]`).text()).toBe(`Revoke access on ${name}`)
   })
 })

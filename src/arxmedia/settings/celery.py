@@ -66,6 +66,10 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'tracking.dispatch_api_imports',
         'schedule': crontab(minute='*/5'),
     },
+    'tracking-retry-wetrakr-sends': {
+        'task': 'tracking.retry_wetrakr_sends',
+        'schedule': crontab(hour='*/4', minute=0),
+    },
     'media-refresh-tracked-anilist-media': {
         'task': 'media.refresh_tracked_anilist_media',
         'schedule': crontab(hour=4, minute=0),

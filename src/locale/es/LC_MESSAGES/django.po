@@ -791,3 +791,12 @@ msgstr "WeTrakr devolvió una respuesta ilegible."
 #: tracking/wetrakr_api.py:168
 msgid "WeTrakr did not return usable tokens."
 msgstr "WeTrakr no devolvió tokens utilizables."
+
+#: tracking/wetrakr_api.py
+#, python-format
+msgid "WeTrakr refused the change: %(answer)s"
+msgstr "WeTrakr rechazó el cambio: %(answer)s"
+
+#: tracking/views/wetrakr.py
+msgid "Reconnect WeTrakr before trying again."
+msgstr "Vuelve a conectar WeTrakr antes de intentarlo de nuevo."

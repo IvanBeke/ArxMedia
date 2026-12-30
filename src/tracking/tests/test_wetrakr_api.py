@@ -283,6 +283,84 @@ class TestRequests:
         with pytest.raises(WetrakrError, match='unreadable'):
             WetrakrClient('token').last_activities()
 
+    @pytest.mark.parametrize(
+        ('send', 'path', 'body'),
+        [
+            (
+                lambda client: client.add_plays('movie', 1, [(None, None, WHEN_PARSED)]),
+                '/sync/tracking',
+                {'movies': [{'ids': {'tmdb': 1}, 'status': 'watched', 'tracked_at': WHEN}], 'allow_rewatch': False},
+            ),
+            (
+                lambda client: client.add_plays('tv', 2, [(1, 3, WHEN_PARSED), (2, 1, None)]),
+                '/sync/tracking',
+                {
+                    'shows': [{'ids': {'tmdb': 2}, 'seasons': [
+                        {'number': 1, 'episodes': [{'number': 3, 'status': 'watched', 'tracked_at': WHEN}]},
+                        {'number': 2, 'episodes': [{'number': 1, 'status': 'watched', 'tracked_at_unknown': True}]},
+                    ]}],
+                    'allow_rewatch': False,
+                },
+            ),
+            (
+                lambda client: client.remove_plays('movie', 1, [(None, None, WHEN_PARSED)]),
+                '/sync/tracking/remove',
+                {'movies': [{'ids': {'tmdb': 1}, 'status': 'watched'}]},
+            ),
+            (
+                lambda client: client.move_play('movie', 1, None, None, WHEN_PARSED, WHEN_PARSED + timedelta(days=1)),
+                '/sync/tracking/update',
+                {'movies': [{
+                    'ids': {'tmdb': 1}, 'status': 'watched', 'tracked_at': WHEN,
+                    'updated_tracked_at': '2026-01-03T03:04:05.000Z',
+                }]},
+            ),
+            (
+                lambda client: client.set_dropped('tv', 2),
+                '/sync/tracking',
+                {'shows': [{'ids': {'tmdb': 2}, 'status': 'dropped'}]},
+            ),
+            (
+                lambda client: client.set_rating('movie', 1, 8),
+                '/sync/ratings',
+                {'movies': [{'ids': {'tmdb': 1}, 'rating': 8}]},
+            ),
+        ],
+    )
+    def test_writes(self, http, send, path, body):
+        http.return_value = _response(body={})
+
+        send(WetrakrClient('token'))
+
+        assert http.call_args.args == ('POST', f'https://wetrakr.test{path}')
+        assert http.call_args.kwargs['json'] == body
+
+    def test_a_play_without_a_date_is_replaced_instead_of_moved(self, http):
+        http.return_value = _response(body={})
+
+        WetrakrClient('token').move_play('movie', 1, None, None, None, WHEN_PARSED)
+
+        assert [call.args[1].removeprefix('https://wetrakr.test') for call in http.call_args_list] == [
+            '/sync/tracking/remove', '/sync/tracking',
+        ]
+
+    @pytest.mark.parametrize(
+        'answer',
+        [{'notFound': {'movies': [{'ids': {'tmdb': 1}}]}}, {'errored': {'movies': [{'error': 'Nothing to update'}]}}],
+    )
+    def test_refused_items_raise(self, http, answer):
+        http.return_value = _response(body=answer)
+
+        with pytest.raises(WetrakrError, match='refused'):
+            WetrakrClient('token').add_plays('movie', 1, [(None, None, None)])
+
+    def test_what_is_already_so_is_accepted(self, http):
+        client = WetrakrClient('token')
+        http.return_value = _response(body={'errored': {'movies': [{'error': 'Already watched!'}]}})
+        client.add_plays('movie', 1, [(None, None, None)])
+        http.return_value = _response(body={'errored': {'movies': [{'error': 'Nothing to remove'}]}})
+        client.remove_plays('movie', 1, [(None, None, None)])
+
     def test_follows_cursors_and_page_numbers(self, http):
         pages = [
             _response(body=[{'n': 1}], headers={'X-Pagination-Next': 'cursor'}),

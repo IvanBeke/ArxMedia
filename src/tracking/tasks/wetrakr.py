@@ -37,12 +37,7 @@ class WetrakrImportProvider(ApiImportProvider):
         return _('The WeTrakr import could not start.')
 
     def refresh(self, connection_id: int, *, stale_access_token: str | None = None):
-        """A rejected refresh token stops all runs until the user reconnects."""
-        try:
-            return refresh_connection_tokens(connection_id, stale_access_token=stale_access_token)
-        except WetrakrAuthError:
-            self.mark_needs_reconnect(connection_id)
-            raise
+        return refresh_connection_tokens(connection_id, stale_access_token=stale_access_token)
 
     def fetch_full(self, access_token: str) -> Snapshot:
         return Snapshot(fetch_snapshot(WetrakrClient(access_token), SYNC_GROUPS))

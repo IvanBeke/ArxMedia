@@ -13,6 +13,7 @@ from media.tmdb import TMDBNotFoundError, tmdb
 from ..choices import DataTransferJobType, DataTransferStatus, MediaType, WatchEntryMediaType
 from ..models import DataTransferJob, UserMediaStatus, WatchEntry
 from ..status_sync import rebuild_episode_chain, refresh_all_statuses_for_show, refresh_show_status
+from ..wetrakr_sync import retry_failed_sends
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +34,11 @@ def _fetch_changed_tmdb_ids(fetch_page) -> set[int]:
         page += 1
 
     return changed_ids
+
+
+@shared_task(name='tracking.retry_wetrakr_sends')
+def retry_wetrakr_sends() -> None:
+    retry_failed_sends()
 
 
 @shared_task(name="tracking.heartbeat")

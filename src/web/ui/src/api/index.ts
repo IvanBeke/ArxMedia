@@ -67,6 +67,7 @@ import type {
   WatchTimeStats,
   YearsStats,
   WatchRegion,
+  WetrakrFailedSend,
 } from '@/types/api'
 
 export interface UpNextItem {
@@ -282,6 +283,10 @@ export const trackingAPI = {
   syncWetrakr: (importMode: DataImportMode) => api.post<DataTransferJob>('/tracking/wetrakr/sync/', { import_mode: importMode }),
   updateWetrakrSettings: (payload: ApiImportSettingsPayload) => api.patch<ApiImportConnection>('/tracking/wetrakr/settings/', payload),
   disconnectWetrakr: () => api.delete<void>('/tracking/wetrakr/connection/'),
+  setWetrakrTwoWaySync: (enabled: boolean) => api.patch<ApiImportConnection>('/tracking/wetrakr/settings/', { two_way_sync: enabled }),
+  getWetrakrFailedSends: () => api.get<WetrakrFailedSend[]>('/tracking/wetrakr/failed-sends/'),
+  deleteWetrakrSend: (id: number) => api.delete<void>(`/tracking/wetrakr/failed-sends/${id}/`),
+  retryWetrakrSend: (id: number) => api.post<WetrakrFailedSend | null>(`/tracking/wetrakr/failed-sends/${id}/retry/`),
   getAniListStatus: () => api.get<ApiImportStatus>('/tracking/anilist/status/'),
   authorizeAniList: () => api.post<{ authorize_url: string }>('/tracking/anilist/authorize/', {}),
   confirmAniList: (payload: ApiImportSettings) =>

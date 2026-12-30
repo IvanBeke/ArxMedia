@@ -76,8 +76,8 @@ def calculate_show_progress(user_id: int, tmdb_id: int, now=None) -> dict:
     }
 
 
-def refresh_movie_status(user_id: int, tmdb_id: int):
-    """Reconcile one movie's status row after its entries changed (bulk-safe)."""
+def refresh_movie_status(user_id: int, tmdb_id: int) -> tuple[str | None, str | None]:
+    """Reconcile one movie's status row after its entries changed (bulk-safe); returns the old and new status."""
     latest_movie_watch = WatchEntry.objects.filter(
         user_id=user_id,
         media_type=WatchEntryMediaType.MOVIE,
@@ -88,6 +88,7 @@ def refresh_movie_status(user_id: int, tmdb_id: int):
         media_type=MediaType.MOVIE,
         tmdb_id=tmdb_id,
     ).first()
+    before_status = movie_status.status if movie_status else None
     if latest_movie_watch:
         watched_at = latest_movie_watch.watched_at
         UserMediaStatus.objects.update_or_create(
@@ -95,14 +96,14 @@ def refresh_movie_status(user_id: int, tmdb_id: int):
             media_type=MediaType.MOVIE,
             tmdb_id=tmdb_id,
             defaults={
-                'status': 'watched',
+                'status': TvShowStatus.WATCHED,
                 'completed_at': watched_at,
                 'last_watched_at': watched_at,
                 'status_changed_at': watched_at or timezone.now(),
                 'progress_percent': 100,
             },
         )
-    elif movie_status and movie_status.status == 'plan_to_watch':
+    elif movie_status and movie_status.status == TvShowStatus.PLAN_TO_WATCH:
         pass
     else:
         UserMediaStatus.objects.filter(
@@ -110,6 +111,8 @@ def refresh_movie_status(user_id: int, tmdb_id: int):
             media_type=MediaType.MOVIE,
             tmdb_id=tmdb_id,
         ).delete()
+        return before_status, None
+    return before_status, TvShowStatus.WATCHED if latest_movie_watch else TvShowStatus.PLAN_TO_WATCH
 
 
 def _tv_candidate_status(has_watched_entries, watched_episodes, total_episodes, is_final):
@@ -159,8 +162,10 @@ def _refresh_show_row(existing, user_id, tmdb_id, fields):
     )
 
 
-def refresh_show_status(user_id: int, tmdb_id: int):
+def refresh_show_status(user_id: int, tmdb_id: int) -> tuple[str | None, str | None]:
+    """Recalculate a show's status row; returns the old and new status."""
     existing = UserMediaStatus.objects.shows().filter(user_id=user_id, tmdb_id=tmdb_id).first()
+    before_status = existing.status if existing else None
 
     progress = calculate_show_progress(user_id, tmdb_id)
     watched_episodes = progress['watched_episodes']
@@ -183,7 +188,8 @@ def refresh_show_status(user_id: int, tmdb_id: int):
     status_value, status_changed_at = _resolved_tv_status(candidate_status, dropped_at, last_watched_at)
     if status_value is None:
         _keep_or_clear_statusless_row(user_id, tmdb_id, existing, watched_episodes, total_episodes, progress, first_watched_at=first_watched_at, last_watched_at=last_watched_at)
-        return
+        planned = existing is not None and existing.status == TvShowStatus.PLAN_TO_WATCH
+        return before_status, TvShowStatus.PLAN_TO_WATCH if planned else None
 
     completed_at = None
     if watched_episodes > 0 and total_episodes > 0 and is_final and watched_episodes >= total_episodes:
@@ -203,6 +209,7 @@ def refresh_show_status(user_id: int, tmdb_id: int):
         'last_watched_at': last_watched_at,
         'status_changed_at': status_changed_at,
     })
+    return before_status, status_value
 
 
 def refresh_all_statuses_for_show(tmdb_id: int, current_user_id: int | None = None):

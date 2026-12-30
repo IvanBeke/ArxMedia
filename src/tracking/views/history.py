@@ -16,6 +16,7 @@ from ..choices import (
     MediaType,
     TvShowStatus,
     WatchEntryMediaType,
+    WetrakrAction,
 )
 from ..models import (
     Rating,
@@ -30,6 +31,7 @@ from ..serializers import (
     WatchEntrySerializer,
 )
 from ..watched_at import resolve_watched_at, wants_release_date
+from ..wetrakr_sync import send_to_wetrakr
 from ._helpers import (
     _coerce_int,
 )
@@ -203,6 +205,7 @@ class RatingListCreateView(generics.ListCreateAPIView):
             existing.save()
         else:
             serializer.save(user=user)
+        send_to_wetrakr(user, WetrakrAction.SET_RATING, media_type, tmdb_id, serializer.validated_data['score'])
 
 
 class ReviewListCreateView(generics.ListCreateAPIView):

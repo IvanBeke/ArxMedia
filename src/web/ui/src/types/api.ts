@@ -127,6 +127,12 @@ export interface ApiImportConnection {
   last_run?: { at: string; error: string } | null
   access_expires_at?: string | null
   anilist_username?: string
+  two_way_sync?: boolean
+}
+export interface WetrakrFailedSend {
+  id: number; action: 'add_plays' | 'remove_plays' | 'move_play' | 'set_dropped' | 'remove_dropped' | 'set_rating'
+  media_type: MediaType; tmdb_id: number; title: string; args: unknown[]; attempts: number; stopped: boolean
+  last_error: string; created_at: string
 }
 export interface ApiImportSettings { frequency: ApiImportFrequency; run_at: string; import_mode: DataImportMode }
 export interface ApiImportForm { frequency: ApiImportFrequency; schedules: ScheduledImport[] }

@@ -17,6 +17,7 @@ from ..choices import (
     MediaType,
     TvShowStatus,
     WatchEntryMediaType,
+    WetrakrAction,
 )
 from ..models import (
     UserMediaStatus,
@@ -24,6 +25,7 @@ from ..models import (
 )
 from ..serializers import WatchlistSerializer
 from ..status_annotations import annotate_media_user_status
+from ..wetrakr_sync import send_to_wetrakr
 from ._helpers import (
     _apply_media_search_filters,
     _apply_media_type_filter,
@@ -179,5 +181,7 @@ def drop_media(request):
             'status_changed_at': dropped_at,
         },
     )
+
+    send_to_wetrakr(request.user, WetrakrAction.SET_DROPPED, media_type, tmdb_id)
 
     return Response({'dropped': True})

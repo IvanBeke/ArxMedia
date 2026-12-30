@@ -267,7 +267,7 @@ describe('DataTransferView', () => {
 
     expect(deleteExportFile).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('Delete export file?')
-    await wrapper.findComponent(ConfirmDialog).vm.$emit('confirm')
+    await wrapper.findAllComponents(ConfirmDialog).find((dialog) => dialog.props('title') === 'Delete export file?')!.vm.$emit('confirm')
     await flushPromises()
 
     expect(deleteExportFile).toHaveBeenCalledWith(99)

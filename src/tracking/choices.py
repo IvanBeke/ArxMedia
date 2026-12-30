@@ -22,6 +22,17 @@ class SeasonStatus(models.TextChoices):
     WATCHED = 'watched', 'Watched'
 
 
+class WetrakrAction(models.TextChoices):
+    """Changes sent to WeTrakr; each value is the name of the `WetrakrClient` method that sends it."""
+
+    ADD_PLAYS = 'add_plays', 'Add plays'
+    REMOVE_PLAYS = 'remove_plays', 'Remove plays'
+    MOVE_PLAY = 'move_play', 'Move play'
+    SET_DROPPED = 'set_dropped', 'Set dropped'
+    REMOVE_DROPPED = 'remove_dropped', 'Remove dropped'
+    SET_RATING = 'set_rating', 'Set rating'
+
+
 class MediaType(models.TextChoices):
     MOVIE = 'movie', 'Movie'
     TV = 'tv', 'TV Show'

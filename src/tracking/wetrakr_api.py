@@ -1,4 +1,4 @@
-"""WeTrakr API client: OAuth (Authorization Code + PKCE) and the sync reads an import needs."""
+"""WeTrakr API client: OAuth (Authorization Code + PKCE), the sync reads an import needs and the writes for user actions."""
 
 import base64
 import hashlib
@@ -13,6 +13,8 @@ import requests
 from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import gettext as _
+
+from .choices import MediaType
 
 logger = logging.getLogger(__name__)
 
@@ -233,7 +235,7 @@ def revoke_tokens(access_token: str, refresh_token: str) -> bool:
         return False
 
 
-def _iso(value) -> str | None:
+def iso_timestamp(value) -> str | None:
     if value is None:
         return None
     if isinstance(value, str):
@@ -241,12 +243,79 @@ def _iso(value) -> str | None:
     return value.astimezone(UTC).strftime('%Y-%m-%dT%H:%M:%S.%f')[:-3] + 'Z'
 
 
+def _title_body(media_type: str, tmdb_id: int, **fields) -> dict:
+    group = 'movies' if media_type == MediaType.MOVIE else 'shows'
+    return {group: [{'ids': {'tmdb': tmdb_id}, **fields}]}
+
+
+def _date_fields(watched_at) -> dict:
+    return {'tracked_at': iso_timestamp(watched_at)} if watched_at else {'tracked_at_unknown': True}
+
+
+def _plays_body(media_type: str, tmdb_id: int, plays: list[tuple]) -> dict:
+    """The request body for one title's (season, episode, extra fields) plays."""
+    if media_type == MediaType.MOVIE:
+        return _title_body(media_type, tmdb_id, status='watched', **plays[0][2])
+    seasons: dict[int, list] = {}
+    for season, episode, fields in plays:
+        seasons.setdefault(season, []).append({'number': episode, 'status': 'watched', **fields})
+    return _title_body(
+        media_type, tmdb_id, seasons=[{'number': number, 'episodes': rows} for number, rows in seasons.items()]
+    )
+
+
+def _refused(answer) -> bool:
+    """A successful response can still refuse items; adding what is already there is fine."""
+    if not isinstance(answer, dict):
+        return False
+    rows = {
+        key: [row for group in (answer.get(key) or {}).values() if isinstance(group, list) for row in group]
+        for key in ('notFound', 'errored')
+    }
+    return bool(rows['notFound']) or any(
+        not str(row.get('error', '') if isinstance(row, dict) else row).startswith('Already') for row in rows['errored']
+    )
+
+
 class WetrakrClient:
-    """Read-only sync client for one user. Requests run one after another, as the API requires."""
+    """Sync client for one user. Requests run one after another, as the API requires."""
 
     def __init__(self, access_token: str):
         self.access_token = access_token
         self._session = requests.Session()
+
+    def add_plays(self, media_type: str, tmdb_id: int, plays: list[tuple]) -> None:
+        """`plays` holds (season, episode, watched_at); a movie has no season or episode."""
+        dated = [(season, episode, _date_fields(watched_at)) for season, episode, watched_at in plays]
+        self._write('/sync/tracking', {**_plays_body(media_type, tmdb_id, dated), 'allow_rewatch': False})
+
+    def remove_plays(self, media_type: str, tmdb_id: int, plays: list[tuple]) -> None:
+        bare: list[tuple] = [(season, episode, {}) for season, episode, _watched_at in plays]
+        self._write('/sync/tracking/remove', _plays_body(media_type, tmdb_id, bare), check=False)
+
+    def move_play(self, media_type: str, tmdb_id: int, season, episode, old, new) -> None:
+        if old and new:
+            dates = {'tracked_at': iso_timestamp(old), 'updated_tracked_at': iso_timestamp(new)}
+            self._write('/sync/tracking/update', _plays_body(media_type, tmdb_id, [(season, episode, dates)]))
+            return
+        # WeTrakr finds a play to move by its date, so one without a date is replaced.
+        self.remove_plays(media_type, tmdb_id, [(season, episode, old)])
+        self.add_plays(media_type, tmdb_id, [(season, episode, new)])
+
+    def set_dropped(self, media_type: str, tmdb_id: int) -> None:
+        self._write('/sync/tracking', _title_body(media_type, tmdb_id, status='dropped'))
+
+    def remove_dropped(self, media_type: str, tmdb_id: int) -> None:
+        body = _title_body(media_type, tmdb_id, status='dropped')
+        self._write('/sync/tracking/remove', body, check=False)
+
+    def set_rating(self, media_type: str, tmdb_id: int, score: int) -> None:
+        self._write('/sync/ratings', _title_body(media_type, tmdb_id, rating=score))
+
+    def _write(self, path: str, body: dict, *, check: bool = True) -> None:
+        answer = _json(_send(self._session, 'POST', path, access_token=self.access_token, body=body))
+        if check and _refused(answer):
+            raise WetrakrError(_('WeTrakr refused the change: %(answer)s') % {'answer': answer})
 
     def _get(self, path: str, params: dict | None = None) -> requests.Response:
         return _send(self._session, 'GET', path, access_token=self.access_token, params=params)
@@ -304,7 +373,7 @@ def _header_int(response: requests.Response, name: str) -> int:
 
 
 def _from_date_param(from_date) -> dict:
-    value = _iso(from_date)
+    value = iso_timestamp(from_date)
     return {'from_date': value} if value else {}
 
 

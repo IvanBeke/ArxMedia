@@ -5,11 +5,12 @@ from rest_framework import permissions, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
-from ..choices import TvShowStatus, WatchEntryMediaType
+from ..choices import MediaType, TvShowStatus, WatchEntryMediaType, WetrakrAction
 from ..models import UserMediaStatus, WatchEntry
 from ..signals import suppress_watch_entry_delete_signals
 from ..status_sync import refresh_show_status
 from ..watched_at import resolve_watched_at, wants_release_date
+from ..wetrakr_sync import send_to_wetrakr
 from ._helpers import _coerce_int
 
 logger = logging.getLogger(__name__)
@@ -17,14 +18,18 @@ logger = logging.getLogger(__name__)
 
 def _refresh_after_bulk_change(user_id, tmdb_id):
     """Bulk writes skip (or suppress) per-row signals, so refresh show status once."""
-    refresh_show_status(user_id, tmdb_id)
+    before_status, new_status = refresh_show_status(user_id, tmdb_id)
+    if before_status == TvShowStatus.DROPPED and new_status != TvShowStatus.DROPPED:
+        send_to_wetrakr(user_id, WetrakrAction.REMOVE_DROPPED, MediaType.TV, tmdb_id)
 
 
 def _bulk_delete_episode_entries(user_id, tmdb_id, entries):
+    removed = list(entries.values_list('season_number', 'episode_number', 'watched_at'))
     with suppress_watch_entry_delete_signals():
         count, _deleted_by_model = entries.delete()
     if count:
         _refresh_after_bulk_change(user_id, tmdb_id)
+        send_to_wetrakr(user_id, WetrakrAction.REMOVE_PLAYS, MediaType.TV, tmdb_id, removed)
     return count
 
 
@@ -142,6 +147,9 @@ def _season_episode_rows(season):
 
 def _bulk_mark_episodes(user, tmdb_id, rows_by_season, watched_at_value):
     """Create watch entries for (season_number, episode rows) pairs, refresh once, and return the count marked."""
+    watched = set(WatchEntry.objects.filter(
+        user=user, media_type=WatchEntryMediaType.EPISODE, tmdb_id=tmdb_id,
+    ).values_list('season_number', 'episode_number'))
     per_episode = wants_release_date(watched_at_value)
     shared_watched_at = None if per_episode else resolve_watched_at(watched_at_value)
     entries = []
@@ -158,6 +166,13 @@ def _bulk_mark_episodes(user, tmdb_id, rows_by_season, watched_at_value):
             ))
     WatchEntry.objects.bulk_create(entries, ignore_conflicts=True)
     _refresh_after_bulk_change(user.id, tmdb_id)
+    # Bulk writes send no signals, so the newly watched episodes are sent here, in one request.
+    added = [
+        (entry.season_number, entry.episode_number, entry.watched_at)
+        for entry in entries if (entry.season_number, entry.episode_number) not in watched
+    ]
+    if added:
+        send_to_wetrakr(user, WetrakrAction.ADD_PLAYS, MediaType.TV, tmdb_id, added)
     return len(entries)
 
 

@@ -46,7 +46,7 @@
               </select>
             </div>
 
-            <ApiImportPanel v-show="wetrakrSource === 'api'" provider="wetrakr" :finished-jobs="finishedJobs" @active="wetrakrSource = 'api'" @started="followJob" />
+            <ApiImportPanel v-show="wetrakrSource === 'api'" provider="wetrakr" :finished-jobs="finishedJobs" @active="wetrakrSource = 'api'" @log-cleared="wetrakrLogCleared++" @started="followJob" />
 
             <div v-show="wetrakrSource === 'zip'" class="space-y-2">
               <label class="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-surface-200 bg-surface px-3 py-2 text-sm transition-colors hover:border-brand-500/60 hover:bg-surface-200">
@@ -154,6 +154,8 @@
         </div>
         <p v-else class="text-sm text-muted">{{ t('data_transfer_no_recent_jobs') }}</p>
       </section>
+
+      <WetrakrFailedSends :cleared-key="wetrakrLogCleared" />
 
       <section class="card p-5">
         <h2 class="text-primary font-semibold text-xl mb-1">{{ t('data_transfer_export_title') }}</h2>
@@ -349,6 +351,7 @@ import { trackingAPI } from '@/api'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ImportModeSelector from '@/components/ImportModeSelector.vue'
 import ApiImportPanel from '@/components/ApiImportPanel.vue'
+import WetrakrFailedSends from '@/components/WetrakrFailedSends.vue'
 import { DATA_IMPORT_MODE, DATA_TRANSFER_FORMAT, DATA_TRANSFER_STATUS } from '@/constants/tracking'
 import { formatDateTimeByLocale, useI18n, type MessageKey } from '@/i18n'
 import { usePageTitle } from '@/composables/usePageTitle'
@@ -370,6 +373,7 @@ const jobs = ref<DataTransferJob[]>([])
 const zipError = ref('')
 const wetrakrError = ref('')
 const wetrakrSource = ref<'zip' | 'api'>('zip')
+const wetrakrLogCleared = ref(0)
 const yamtrackError = ref('')
 const arxmediaError = ref('')
 const zipFileName = ref('')

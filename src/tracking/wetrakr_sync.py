@@ -1,22 +1,30 @@
-"""WeTrakr API sync logic: change detection, run planning and token refresh."""
+"""WeTrakr API sync logic: change detection, run planning, token refresh and sending user changes."""
 
+import json
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from functools import partial
 
 from django.db import transaction
 from django.utils import timezone
 
 from .api_imports import compute_next_run, resolve_pending
 from .import_metadata import _parse_watched_at
-from .models import RecurrentImport, WetrakrConnection
+from .models import RecurrentImport, WetrakrConnection, WetrakrFailedSend
 from .wetrakr_api import (
     FAVORITES,
     LISTS,
     RATINGS,
     SYNC_GROUPS,
     TRACKING,
+    WetrakrAuthError,
+    WetrakrClient,
+    iso_timestamp,
     refresh_tokens,
 )
+
+logger = logging.getLogger(__name__)
 
 __all__ = [
     'SyncPlan',
@@ -25,6 +33,9 @@ __all__ = [
     'plan_sync',
     'refresh_connection_tokens',
     'resolve_pending',
+    'retry_failed_sends',
+    'retry_send',
+    'send_to_wetrakr',
 ]
 
 REFRESH_MARGIN = timedelta(days=1)
@@ -102,6 +113,16 @@ def plan_sync(schedule: RecurrentImport, activities: dict) -> SyncPlan:
 
 
 def refresh_connection_tokens(connection_id: int, *, stale_access_token: str | None = None) -> WetrakrConnection:
+    """Refresh the tokens if needed; a rejected refresh marks the connection for renewal."""
+    try:
+        return _refresh_locked(connection_id, stale_access_token)
+    except WetrakrAuthError:
+        # Outside the locked transaction, which the error rolls back.
+        WetrakrConnection.objects.filter(id=connection_id).update(needs_reconnect=True)
+        raise
+
+
+def _refresh_locked(connection_id: int, stale_access_token: str | None) -> WetrakrConnection:
     """Refresh under a row lock, because refresh tokens rotate and a second refresh would burn them.
 
     Skips the call when the access token is still fresh, or when another run already replaced
@@ -122,3 +143,68 @@ def refresh_connection_tokens(connection_id: int, *, stale_access_token: str | N
             update_fields=['access_token', 'refresh_token', 'access_expires_at', 'refresh_expires_at', 'updated_at']
         )
         return connection
+
+
+def send_to_wetrakr(user, action: str, media_type: str, tmdb_id: int, *args) -> None:
+    """Once the request commits, send a user's change if their connection is two-way.
+
+    `action` names the `WetrakrClient` method that takes `(media_type, tmdb_id, *args)`.
+    """
+    connection = WetrakrConnection.objects.filter(user=user, pending=False, two_way_sync=True).first()
+    if connection:
+        transaction.on_commit(partial(_deliver, connection, action, media_type, tmdb_id, list(args)))
+
+
+def _call(connection: WetrakrConnection, action: str, media_type: str, tmdb_id: int, args: list) -> None:
+    def send(access_token: str) -> None:
+        getattr(WetrakrClient(access_token), action)(media_type, tmdb_id, *args)
+
+    try:
+        access_token = refresh_connection_tokens(connection.id).access_token
+        try:
+            send(access_token)
+        except WetrakrAuthError:
+            # A refused token is renewed once; after revoked access the renewal fails too.
+            send(refresh_connection_tokens(connection.id, stale_access_token=access_token).access_token)
+    except WetrakrAuthError:
+        connection.refresh_from_db(fields=['needs_reconnect'])
+        raise
+
+
+def _deliver(connection, action: str, media_type: str, tmdb_id: int, args: list) -> None:
+    attempts, error = 0, ''
+    if not connection.needs_reconnect:
+        try:
+            _call(connection, action, media_type, tmdb_id, args)
+            return
+        except Exception as exc:
+            logger.warning('Could not send %s %s to WeTrakr: %s', media_type, tmdb_id, exc)
+            attempts, error = 0 if connection.needs_reconnect else 1, str(exc)
+    connection.failed_sends.create(
+        action=action, media_type=media_type, tmdb_id=tmdb_id,
+        args=json.loads(json.dumps(args, default=iso_timestamp)),
+        attempts=attempts, last_error=error,
+    )
+
+
+def retry_send(entry: WetrakrFailedSend) -> bool:
+    """One more attempt at a logged change; True when it arrived and left the log."""
+    try:
+        _call(entry.connection, entry.action, entry.media_type, entry.tmdb_id, entry.args)
+    except Exception as exc:
+        if not entry.connection.needs_reconnect:
+            entry.attempts += 1
+        entry.last_error = str(exc)
+        entry.save(update_fields=['attempts', 'last_error'])
+        return False
+    entry.delete()
+    return True
+
+
+def retry_failed_sends() -> None:
+    """Retry the waiting changes, oldest first."""
+    entries = WetrakrFailedSend.objects.filter(
+        attempts__lt=WetrakrFailedSend.MAX_ATTEMPTS, connection__needs_reconnect=False,
+    ).select_related('connection')
+    for entry in entries:
+        retry_send(entry)

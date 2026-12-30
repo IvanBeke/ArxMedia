@@ -1,5 +1,6 @@
 import os
 import uuid
+from datetime import datetime
 
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -49,6 +50,7 @@ class WatchEntry(models.Model):
     episode_number = models.IntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     objects = WatchEntryQuerySet.as_manager()
+    saved_watched_at: datetime | None
 
     class Meta:
         indexes = [
@@ -78,6 +80,14 @@ class WatchEntry(models.Model):
 
     def __str__(self):
         return f'{self.user.username} - {self.media_type} {self.tmdb_id}'
+
+    @classmethod
+    def from_db(cls, db, field_names, values, *, fetch_mode=None):
+        entry = super().from_db(db, field_names, values, fetch_mode=fetch_mode)
+        # Lets a later save tell that the watch date changed, without another query.
+        if 'watched_at' in field_names:
+            entry.saved_watched_at = entry.watched_at
+        return entry
 
 
 class Rating(models.Model):
@@ -374,11 +384,37 @@ class WetrakrConnection(models.Model):
     refresh_expires_at = models.DateTimeField()
     pending = models.BooleanField(default=False)
     needs_reconnect = models.BooleanField(default=False)
+    two_way_sync = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f'WeTrakr connection for user {self.user_id}'
+
+
+class WetrakrFailedSend(models.Model):
+    """A change that has not reached WeTrakr: `action` is the client method that sends it."""
+
+    MAX_ATTEMPTS = 3
+
+    connection = models.ForeignKey(WetrakrConnection, on_delete=models.CASCADE, related_name='failed_sends')
+    action = models.CharField(max_length=20)
+    media_type = models.CharField(max_length=10, choices=MediaType.choices)
+    tmdb_id = models.IntegerField()
+    args = models.JSONField(default=list)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    last_error = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+
+    def __str__(self):
+        return f'{self.action} {self.media_type} {self.tmdb_id}'
+
+    @property
+    def stopped(self) -> bool:
+        return self.attempts >= self.MAX_ATTEMPTS
 
 
 class AnimeMangaEntry(models.Model):

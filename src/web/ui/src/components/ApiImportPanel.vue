@@ -21,21 +21,39 @@
       </p>
       <p v-if="connection.needs_reconnect" role="alert" class="text-xs text-amber-400">{{ text('api_import_reconnect') }}</p>
       <p v-if="connection.last_run?.error" class="text-xs text-red-400">{{ connection.last_run.error }}</p>
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <button v-if="connection.needs_reconnect" type="button" class="btn-primary text-sm" :disabled="busy" @click="connect">{{ text('api_import_connect') }}</button>
-        <template v-else>
-          <button type="button" class="btn-ghost text-sm" :disabled="busy" @click="openModal('settings')">{{ t('api_import_settings') }}</button>
-          <button type="button" class="btn-primary text-sm" :disabled="busy" @click="openModal('sync')">{{ t('api_import_sync_now') }}</button>
-        </template>
-        <button type="button" class="btn-ghost text-sm border-red-500/40 text-red-300 hover:bg-red-500/10" :disabled="busy" @click="disconnect">{{ t('api_import_disconnect') }}</button>
+        <button v-else type="button" class="btn-primary text-sm" :disabled="busy" @click="openModal('sync')">{{ t('api_import_sync_now') }}</button>
+        <button type="button" class="btn-ghost px-2 border-red-500/40 text-red-300 hover:bg-red-500/10" :disabled="busy" :title="t('api_import_disconnect')" :aria-label="t('api_import_disconnect')" @click="disconnectDialog?.showModal()">
+          <Unplug class="h-4 w-4" aria-hidden="true" />
+        </button>
+        <button v-if="!connection.needs_reconnect" type="button" class="btn-ghost px-2" :disabled="busy" :title="t('api_import_settings')" :aria-label="t('api_import_settings')" @click="openModal('settings')">
+          <Settings class="h-4 w-4" aria-hidden="true" />
+        </button>
+        <div v-if="provider === 'wetrakr'" class="flex items-center gap-1">
+          <label class="cursor-pointer">
+            <input type="checkbox" role="switch" class="peer sr-only" :checked="connection.two_way_sync" :disabled="busy" @change="toggleTwoWaySync" />
+            <span class="relative flex h-8 items-center whitespace-nowrap rounded-full bg-surface-300 pl-8 pr-3 text-xs font-medium text-primary transition-all after:absolute after:left-1 after:top-1 after:h-6 after:w-6 after:rounded-full after:bg-white after:transition-all peer-checked:bg-brand-500 peer-checked:pl-3 peer-checked:pr-8 peer-checked:text-white peer-checked:after:left-[calc(100%-1.75rem)] peer-focus-visible:ring-2 peer-focus-visible:ring-brand-400 peer-disabled:opacity-50">{{ t('wetrakr_two_way_sync') }}</span>
+          </label>
+          <button type="button" class="text-muted hover:text-primary" :popovertarget="syncInfoId" :aria-label="t('wetrakr_sync_info_label')">
+            <Info class="h-4 w-4" aria-hidden="true" />
+          </button>
+          <div :id="syncInfoId" popover class="m-auto w-full max-w-md rounded-xl border border-surface-200 bg-surface-100 p-5 text-sm text-secondary shadow-xl backdrop:bg-black/60">
+            <p class="font-semibold text-primary">{{ t('wetrakr_imports_only') }}</p>
+            <p class="mt-1">{{ t('wetrakr_imports_only_description') }}</p>
+            <p class="mt-4 font-semibold text-primary">{{ t('wetrakr_two_way_sync') }}</p>
+            <p class="mt-1">{{ t('wetrakr_two_way_sync_description') }}</p>
+            <p class="mt-2">{{ t('wetrakr_failed_hint') }}</p>
+            <p class="mt-2">{{ t('wetrakr_two_way_off_note') }}</p>
+          </div>
+        </div>
       </div>
     </div>
     <button v-else type="button" class="btn-primary w-full text-sm" :disabled="busy" @click="connect">{{ text('api_import_connect') }}</button>
 
-    <div v-if="provider === 'anilist'" class="mt-3 space-y-1 text-xs text-muted">
-      <p v-if="connection?.access_expires_at">{{ t('anilist_import_expires', { date: formatDateByLocale(connection.access_expires_at) }) }}</p>
-      <p>{{ t('anilist_import_overwrite_note') }}</p>
-      <a href="https://anilist.co/settings/apps" target="_blank" rel="noopener noreferrer" class="text-brand-400 hover:text-brand-300">{{ t('anilist_import_revoke') }}</a>
+    <div class="mt-3 space-y-1 text-xs text-muted">
+      <p v-if="provider === 'anilist' && connection?.access_expires_at">{{ t('anilist_import_expires', { date: formatDateByLocale(connection.access_expires_at) }) }}</p>
+      <a :href="revokeUrl" target="_blank" rel="noopener noreferrer" class="text-brand-400 hover:text-brand-300">{{ text('api_import_revoke') }}</a>
     </div>
 
     <p v-if="notice" role="status" class="mt-2 text-xs text-emerald-400">{{ notice }}</p>
@@ -54,13 +72,23 @@
       @confirm="confirmModal"
       @cancel="closeModal"
     />
+    <ConfirmDialog
+      ref="disconnectDialog"
+      :title="text('api_import_disconnect_title')"
+      :message="t(provider === 'wetrakr' ? 'wetrakr_disconnect_message' : 'anilist_disconnect_message')"
+      :confirm-label="t('api_import_disconnect')"
+      :loading="busy"
+      @confirm="confirmDisconnect"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, useId, watch } from 'vue'
+import { Info, Settings, Unplug } from '@lucide/vue'
 import { trackingAPI } from '@/api'
 import ApiImportModal from '@/components/ApiImportModal.vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { DATA_IMPORT_MODE } from '@/constants/tracking'
 import { formatDateByLocale, formatDateTimeByLocale, useI18n, type MessageKey } from '@/i18n'
 import { getApiErrorMessage } from '@/utils/errors'
@@ -69,10 +97,14 @@ import type { ApiImportForm, ApiImportModalVariant, ApiImportProvider, ApiImport
 
 /** `finishedJobs` changes when an import ends, so the last run and its error are read again. */
 const props = defineProps<{ provider: ApiImportProvider; finishedJobs?: number }>()
-const emit = defineEmits<{ (e: 'active'): void; (e: 'started', job: DataTransferJob): void }>()
+const emit = defineEmits<{ (e: 'active'): void; (e: 'logCleared'): void; (e: 'started', job: DataTransferJob): void }>()
 const { t } = useI18n()
+const syncInfoId = useId()
 
 const providerName = props.provider === 'anilist' ? 'AniList' : 'WeTrakr'
+const revokeUrl = props.provider === 'anilist'
+  ? 'https://anilist.co/settings/apps'
+  : 'https://wetrakr.com/profile/settings/connectedapps'
 const endpoints = props.provider === 'anilist'
   ? {
       status: trackingAPI.getAniListStatus,
@@ -209,9 +241,33 @@ function saveSchedules(schedules: ScheduledImport[]) {
   }, 'api_import_error_save')
 }
 
+async function toggleTwoWaySync(event: Event) {
+  const input = event.target as HTMLInputElement
+  error.value = ''
+  notice.value = ''
+  // Not through `run`: its busy state would disable every button for a moment.
+  try {
+    const saved = await trackingAPI.setWetrakrTwoWaySync(input.checked)
+    if (status.value) status.value.connection = saved
+    // Turning it off empties the log on the server.
+    if (!saved.two_way_sync) emit('logCleared')
+  } catch (e) {
+    input.checked = !input.checked
+    error.value = getApiErrorMessage(e, text('api_import_error_save'))
+  }
+}
+
 const disconnect = () => run(async () => {
   await endpoints.disconnect()
+  emit('logCleared')
 }, 'api_import_error_disconnect')
+
+const disconnectDialog = ref<InstanceType<typeof ConfirmDialog> | null>(null)
+
+async function confirmDisconnect() {
+  await disconnect()
+  disconnectDialog.value?.close()
+}
 
 const cancelSetup = async () => {
   if (await disconnect()) modalOpen.value = false
