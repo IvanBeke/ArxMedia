@@ -403,14 +403,6 @@ def _collection_payload(collection):
     return None
 
 
-def _external_ids_payload(ids_payload):
-    return {
-        key: ids_payload[key]
-        for key in ('imdb_id', 'facebook_id', 'instagram_id', 'twitter_id', 'wikidata_id', 'youtube_id')
-        if ids_payload.get(key)
-    }
-
-
 def _attach_user_status(request, data, media_type, tmdb_id):
     if not request.user.is_authenticated:
         return
@@ -428,7 +420,6 @@ def _movie_payload(request, tmdb_id, movie):
     data = MovieSerializer(movie).data
     data['watch_providers'] = _providers_for_region(details.get('watch/providers') or {}, _resolve_region(request))
     data['collection'] = _collection_payload(details.get('belongs_to_collection'))
-    data['external_ids'] = _external_ids_payload(details.get('external_ids') or {})
     _attach_user_status(request, data, MediaType.MOVIE, tmdb_id)
     return data
 

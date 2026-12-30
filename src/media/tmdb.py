@@ -338,6 +338,8 @@ class TMDBService:
             'tagline': data.get('tagline', ''),
             'status': data.get('status', ''),
         }
+        existing_ids = Movie.objects.filter(tmdb_id=tmdb_id).values_list('external_ids', flat=True).first()
+        movie_defaults['external_ids'] = {**(existing_ids or {}), **_external_ids(data)}
         keywords_data = data.get('keywords')
         if keywords_data is not None:
             movie_defaults['has_postcredits_scene'] = self._extract_postcredits_scenes(keywords_data)

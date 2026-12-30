@@ -885,6 +885,20 @@ class MediaTests:
         assert movie.tagline == 'Stored tagline'
         assert movie.vote_average == 8.1
 
+    def test_sync_movie_stores_external_ids_and_keeps_the_others(self):
+        Movie.objects.create(tmdb_id=550, title='Fight Club', external_ids={'wetrakr_id': 483})
+
+        def payload(endpoint, params=None, **kwargs):
+            if endpoint == '/movie/550':
+                return {'id': 550, 'title': 'Fight Club', 'external_ids': {'imdb_id': 'tt0137523'}}
+            return {}
+
+        with patch('media.tmdb.TMDBService._get', side_effect=payload):
+            movie = tmdb.sync_movie(550)
+
+        movie.refresh_from_db()
+        assert movie.external_ids == {'wetrakr_id': 483, 'imdb_id': 'tt0137523'}
+
     def test_sync_movie_detects_aftercredits_stinger(self):
         def payload(endpoint, params=None, **kwargs):
             if endpoint == '/movie/550':
@@ -2029,6 +2043,16 @@ class MediaTests:
         assert response.data['name'] == 'Test Collection'
         assert response.data['parts'][0]['media_type'] == 'movie'
 
+    def test_movie_detail_serves_stored_external_ids(self, mocker, auth_client):
+        stored = {'imdb_id': 'tt0137523', 'wetrakr_id': 483}
+        Movie.objects.create(tmdb_id=550, title='Fight Club', external_ids=stored)
+        mocker.patch('media.views.tmdb.get_movie_details', return_value={})
+
+        response = auth_client.get('/api/media/movies/550/')
+
+        assert response.status_code == 200
+        assert response.data['external_ids'] == stored
+
     def test_movie_external_ids_passthrough(self, mocker, auth_client):
         mock_details = mocker.patch('media.views.tmdb.get_movie_details')
         mock_details.return_value = {'external_ids': {'imdb_id': 'tt0137523', 'wikidata_id': 'Q42'}}
@@ -2094,11 +2118,10 @@ class MediaTests:
     def test_movie_detail_includes_collection_and_external_ids(self, mocker, auth_client):
         mock_details = mocker.patch('media.views.tmdb.get_movie_details')
         from media.models import Movie
-        Movie.objects.create(tmdb_id=999, title='Collection Movie')
+        Movie.objects.create(tmdb_id=999, title='Collection Movie', external_ids={'imdb_id': 'tt9999999'})
         mock_details.return_value = {
             'id': 999,
             'belongs_to_collection': {'id': 10, 'name': 'Test Collection', 'poster_path': '/p.jpg', 'backdrop_path': '/b.jpg'},
-            'external_ids': {'imdb_id': 'tt9999999'},
         }
 
         response = auth_client.get('/api/media/movies/999/')

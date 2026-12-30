@@ -29,6 +29,7 @@ class Movie(models.Model):
     tagline = models.CharField(max_length=500, blank=True)
     status = models.CharField(max_length=50, blank=True)
     has_postcredits_scene = models.BooleanField(default=False)
+    external_ids = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -38,7 +38,7 @@ class MovieSerializer(serializers.ModelSerializer):
             'id', 'tmdb_id', 'title', 'original_title', 'overview', 'poster_path', 'backdrop_path',
             'poster_url', 'backdrop_url', 'release_date', 'runtime',
             'vote_average', 'vote_count', 'genres', 'language', 'language_name', 'tagline', 'status',
-            'has_postcredits_scene', 'metadata_updated_at'
+            'has_postcredits_scene', 'external_ids', 'metadata_updated_at'
         ]
 
 
