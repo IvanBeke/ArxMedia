@@ -199,7 +199,7 @@ def refresh_show_status(user_id: int, tmdb_id: int):
         'time_left_has_unknown': progress['time_left_has_unknown'],
         'started_at': first_watched_at,
         'completed_at': completed_at,
-        'dropped_at': dropped_at,
+        'dropped_at': dropped_at if status_value == TvShowStatus.DROPPED else None,
         'last_watched_at': last_watched_at,
         'status_changed_at': status_changed_at,
     })

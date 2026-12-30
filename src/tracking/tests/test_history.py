@@ -189,6 +189,18 @@ class WatchEntryTests:
         assert status_row.watched_episodes == 1
         assert status_row.episodes_left == 0
 
+    def test_unwatching_does_not_bring_back_a_drop_already_left(self, user, user2, tmdb_noop):
+        UserMediaStatus.objects.create(
+            user=user, media_type='tv', tmdb_id=895, status='dropped', dropped_at=timezone.now() - timedelta(days=1),
+        )
+        entry = WatchEntry.objects.create(
+            user=user, media_type='episode', tmdb_id=895, season_number=1, episode_number=1, watched_at=timezone.now(),
+        )
+
+        entry.delete()
+
+        assert not UserMediaStatus.objects.filter(user=user, media_type='tv', tmdb_id=895).exists()
+
     def test_drop_media_tv(self, user, auth_client, user2, tmdb_noop):
         WatchEntry.objects.create(
             user=user, media_type='episode', tmdb_id=789,
