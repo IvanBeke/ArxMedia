@@ -161,6 +161,7 @@ class ParsedImport:
     preserved_list_names: frozenset[str] = frozenset()  # casefolded; present at the source but unreadable, so mirroring keeps them
     anilist_media: dict[int, dict] = dataclasses.field(default_factory=dict)  # catalog data supplied by the source
     unresolved_mal: tuple[AnimeMangaRecord, ...] = ()
+    wetrakr_ids: dict[str, dict[int, int]] = dataclasses.field(default_factory=dict)  # media type -> {tmdb_id: WeTrakr id}
 
     def sorted_records(self) -> tuple[ImportRecord, ...]:
         return tuple(sorted(self.records, key=lambda record: record.sort_key()))

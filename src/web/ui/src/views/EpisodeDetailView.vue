@@ -76,6 +76,7 @@
                 :tmdb-url="externalLinks.tmdbUrl"
                 :tvmaze-url="externalLinks.tvmazeUrl"
                 :imdb-url="externalLinks.imdbUrl"
+                :wetrakr-url="externalLinks.wetrakrUrl"
               />
             </div>
 
@@ -229,6 +230,7 @@ const externalLinks = computed(() => episodeExternalLinks(
   seasonNum.value,
   episodeNum.value,
   { ...episodeData.value?.external_ids, ...episodeIds.value },
+  showData.value?.external_ids,
 ))
 
 const episodeCast = computed(() => episodeData.value?.cast || creditsData.value?.cast || [])

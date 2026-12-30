@@ -24,13 +24,15 @@ const props = withDefaults(defineProps<{
   imdbUrl?: string | null
   anilistUrl?: string | null
   malUrl?: string | null
-}>(), { tmdbUrl: null, tvmazeUrl: null, imdbUrl: null, anilistUrl: null, malUrl: null })
+  wetrakrUrl?: string | null
+}>(), { tmdbUrl: null, tvmazeUrl: null, imdbUrl: null, anilistUrl: null, malUrl: null, wetrakrUrl: null })
 
 const { t } = useI18n()
 const links = computed(() => [
   { label: 'TMDB', url: props.tmdbUrl },
   { label: 'TVMaze', url: props.tvmazeUrl },
   { label: 'IMDb', url: props.imdbUrl },
+  { label: 'WeTrakr', url: props.wetrakrUrl },
   { label: 'AniList', url: props.anilistUrl },
   { label: 'MyAnimeList', url: props.malUrl },
 ].filter((link): link is { label: string; url: string } => Boolean(link.url)))

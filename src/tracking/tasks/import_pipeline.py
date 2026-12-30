@@ -35,6 +35,7 @@ from ..import_engine import (
     delete_missing_rows,
     group_by_item,
     reconcile_user_media_status,
+    save_wetrakr_ids,
     touched_status_keys,
 )
 from ..import_records import ParsedImport
@@ -448,6 +449,7 @@ def finish_import(job_id: int, parsed: ParsedImport | None = None):
 
     preexisting = {tuple(key) for key in pipeline.get('preexisting_statuses') or []}
     reconcile_user_media_status(job.user, parsed, import_mode, preexisting)
+    save_wetrakr_ids(parsed.wetrakr_ids)
 
     report = build_final_report(
         job,

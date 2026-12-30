@@ -4,6 +4,12 @@ export interface DetailExternalLinks {
   tmdbUrl: string | null
   tvmazeUrl: string | null
   imdbUrl: string | null
+  wetrakrUrl: string | null
+}
+
+function wetrakrUrlFor(section: 'movies' | 'shows', ids: ExternalIds | undefined | null, path = ''): string | null {
+  const id = ids?.wetrakr_id
+  return typeof id === 'number' && id > 0 ? `https://wetrakr.com/${section}/${id}${path}` : null
 }
 
 function tvmazeUrlFor(ids: ExternalIds | undefined | null): string | null {
@@ -31,6 +37,7 @@ export function movieExternalLinks(tmdbId: string | number, ids?: ExternalIds | 
     tmdbUrl: `https://www.themoviedb.org/movie/${tmdbId}`,
     tvmazeUrl: null,
     imdbUrl: imdbUrlFor(ids ?? null),
+    wetrakrUrl: wetrakrUrlFor('movies', ids),
   }
 }
 
@@ -39,6 +46,7 @@ export function showExternalLinks(tmdbId: string | number, ids?: ExternalIds | n
     tmdbUrl: `https://www.themoviedb.org/tv/${tmdbId}`,
     tvmazeUrl: tvmazeUrlFor(ids ?? null),
     imdbUrl: imdbUrlFor(ids ?? null),
+    wetrakrUrl: wetrakrUrlFor('shows', ids),
   }
 }
 
@@ -54,6 +62,7 @@ export function seasonExternalLinks(
     tmdbUrl: `https://www.themoviedb.org/tv/${tmdbId}/season/${seasonNumber}`,
     tvmazeUrl: tvmazeShow ? `${tvmazeShow}/episodes` : null,
     imdbUrl: showImdb?.includes('/title/') ? `${showImdb}episodes/?season=${seasonNumber}` : null,
+    wetrakrUrl: wetrakrUrlFor('shows', showIds, `/seasons/${seasonNumber}`),
   }
 }
 
@@ -62,6 +71,7 @@ export function episodeExternalLinks(
   seasonNumber: string | number,
   episodeNumber: string | number,
   ids?: ExternalIds | null,
+  showIds?: ExternalIds | null,
 ): DetailExternalLinks {
   const raw = ids?.tvmaze_id
   const tvmazeId = typeof raw === 'string' ? Number.parseInt(raw, 10) : raw
@@ -72,6 +82,7 @@ export function episodeExternalLinks(
       ? `https://www.tvmaze.com/episodes/${tvmazeId}`
       : null,
     imdbUrl: imdb?.includes('/title/') ? imdb : null,
+    wetrakrUrl: wetrakrUrlFor('shows', showIds, `/seasons/${seasonNumber}/episodes/${episodeNumber}`),
   }
 }
 
@@ -80,5 +91,6 @@ export function personExternalLinks(personId: string | number, ids?: ExternalIds
     tmdbUrl: `https://www.themoviedb.org/person/${personId}`,
     tvmazeUrl: null,
     imdbUrl: imdbUrlFor(ids ?? null),
+    wetrakrUrl: null,
   }
 }

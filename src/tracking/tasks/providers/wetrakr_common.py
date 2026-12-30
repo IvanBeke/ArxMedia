@@ -33,6 +33,7 @@ class WetrakrState:
         self.records: list[WatchEntryRecord | StatusRecord | RatingRecord] = []
         self.unresolved_episodes: list[UnresolvedEpisodeRecord] = []
         self.show_ids_for_metadata: set[int] = set()
+        self.wetrakr_ids: dict[str, dict[int, int]] = {MediaType.MOVIE: {}, MediaType.TV: {}}
         self.lists_by_name: dict[str, dict] = {}
         self.preserved_list_names: set[str] = set()
         self.collections: set[str] = set()
@@ -135,6 +136,7 @@ def build_parsed_import(state: WetrakrState, data_format: str = DataTransferForm
         unresolved_episodes=tuple(state.unresolved_episodes),
         show_ids_for_metadata=frozenset(state.show_ids_for_metadata),
         preserved_list_names=frozenset(state.preserved_list_names),
+        wetrakr_ids=state.wetrakr_ids,
     )
 
 

@@ -600,6 +600,22 @@ def _save_status_changes(existing, payload):
         existing.save(update_fields=list(payload.keys()))
 
 
+def save_wetrakr_ids(ids_by_type: dict[str, dict[int, int]]) -> None:
+    """Keep the WeTrakr ids a source supplied, for links to its pages."""
+    from media.models import Movie, TVShow
+
+    for media_type, model in ((MediaType.MOVIE, Movie), (MediaType.TV, TVShow)):
+        ids = ids_by_type.get(media_type)
+        if not ids:
+            continue
+        changed: list = []
+        for media in model.objects.filter(tmdb_id__in=ids).only('id', 'tmdb_id', 'external_ids'):
+            if media.external_ids.get('wetrakr_id') != ids[media.tmdb_id]:
+                media.external_ids = {**media.external_ids, 'wetrakr_id': ids[media.tmdb_id]}
+                changed.append(media)
+        model.objects.bulk_update(changed, ['external_ids'], batch_size=500)
+
+
 def delete_missing_rows(user, parsed: ParsedImport):
     """Mirror mode: delete tracked rows absent from the imported set."""
     deleted = {

@@ -96,6 +96,12 @@ def _record_missing_tmdb(state: WetrakrState, section: str, index: int) -> None:
     )
 
 
+def _note_wetrakr_id(state: WetrakrState, media_type: str, tmdb_id: int, value) -> None:
+    wetrakr_id = positive_int(value)
+    if wetrakr_id:
+        state.wetrakr_ids[media_type][tmdb_id] = wetrakr_id
+
+
 def _handle_play(state: WetrakrState, row: dict, index: int) -> None:
     watched_at = None if row.get('watched_at_unknown') is True else _timestamp(row.get('watched_at'))
     if row.get('target') == 'movies':
@@ -103,6 +109,7 @@ def _handle_play(state: WetrakrState, row: dict, index: int) -> None:
         if not tmdb_id:
             _record_missing_tmdb(state, 'plays', index)
             return
+        _note_wetrakr_id(state, MediaType.MOVIE, tmdb_id, row.get('id'))
         state.records.append(
             WatchEntryRecord(media_type=WatchEntryMediaType.MOVIE, tmdb_id=tmdb_id, watched_at=watched_at, origin='plays')
         )
@@ -123,6 +130,7 @@ def _handle_episode_play(state: WetrakrState, row: dict, index: int, watched_at)
     show_id = _tmdb_id(row, 'show_ids')
     if show_id:
         state.show_ids_for_metadata.add(show_id)
+        _note_wetrakr_id(state, MediaType.TV, show_id, row.get('show_id'))
         state.records.append(
             WatchEntryRecord(
                 media_type=WatchEntryMediaType.EPISODE,
@@ -169,6 +177,7 @@ def _handle_status(state: WetrakrState, row: dict, index: int) -> None:
         _record_missing_tmdb(state, 'statuses', index)
         return
     _note_show(state, media_type, tmdb_id)
+    _note_wetrakr_id(state, media_type, tmdb_id, row.get('id'))
     status = _mapped_status(row)
     if not status:
         state.unsupported_records += 1
@@ -218,6 +227,7 @@ def _handle_rating(state: WetrakrState, row: dict, index: int) -> None:
         )
         return
     _note_show(state, media_type, tmdb_id)
+    _note_wetrakr_id(state, media_type, tmdb_id, row.get('id'))
     state.records.append(
         RatingRecord(media_type=media_type, tmdb_id=tmdb_id, score=score, rated_at=rated_at, origin='ratings')
     )

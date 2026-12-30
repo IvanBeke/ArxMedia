@@ -3,8 +3,10 @@ from datetime import UTC, datetime, time, timedelta
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from django.core.files.base import ContentFile
 from django.utils import timezone
 
+from media.tests.factories import MovieFactory
 from tracking.api_imports import has_active_job, last_run
 from tracking.fields import decrypt_text, encrypt_text
 from tracking.import_engine import apply_imported_lists, apply_item_records, delete_missing_rows
@@ -17,7 +19,9 @@ from tracking.models import (
     WetrakrConnection,
 )
 from tracking.tasks import dispatch_api_imports, run_manual_import, run_one_time_import, run_scheduled_import
+from tracking.tasks import import_pipeline as pipeline
 from tracking.tasks import wetrakr as tasks
+from tracking.tasks.import_commands import ConfirmImportCommand, PrepareImportCommand
 from tracking.tasks.providers.wetrakr_api import parse_wetrakr_api_snapshot
 from tracking.wetrakr_api import FAVORITES, RATINGS, SYNC_GROUPS, TRACKING, TokenSet, WetrakrAuthError, WetrakrError
 from tracking.wetrakr_sync import compute_next_run, plan_sync, resolve_pending
@@ -405,3 +409,22 @@ class TestImportBehaviour:
         delete_missing_rows(user, parsed)
 
         assert list(CustomList.objects.values_list('name', flat=True)) == ['Locked One']
+
+
+def test_an_import_saves_wetrakr_ids_for_links(user, mocker):
+    for task in (tasks.run_import_job, pipeline.process_media_item, pipeline.finish_import_job):
+        mocker.patch.object(task, 'delay', lambda *args, _task=task: _task.apply(args=args))
+    movie = MovieFactory(external_ids={'imdb_id': 'tt1'})
+    snapshot = {'version': 1, 'groups': ['tracking'], 'plays': [
+        {'target': 'movies', 'id': 483, 'ids': {'tmdb': movie.tmdb_id}, 'watched_at': '2026-01-02T03:04:05.000Z'},
+    ]}
+    job = DataTransferJob.objects.create(user=user, job_type='import', data_format='json', source='wetrakr')
+    job.input_file.save('import.json', ContentFile(json.dumps(snapshot).encode()), save=True)
+
+    PrepareImportCommand(job.id).execute()
+    job.refresh_from_db()
+    ConfirmImportCommand(job, 'update_existing').execute()
+    pipeline.run_import_job(job.id)
+
+    movie.refresh_from_db()
+    assert movie.external_ids == {'imdb_id': 'tt1', 'wetrakr_id': 483}

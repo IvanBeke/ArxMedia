@@ -47,6 +47,16 @@ describe('externalLinks', () => {
     expect(none.imdbUrl).toBeNull()
   })
 
+  it('builds wetrakr links from the movie or show id', () => {
+    const ids = { wetrakr_id: 483 }
+    expect(movieExternalLinks(550, ids).wetrakrUrl).toBe('https://wetrakr.com/movies/483')
+    expect(showExternalLinks(1399, ids).wetrakrUrl).toBe('https://wetrakr.com/shows/483')
+    expect(seasonExternalLinks(1399, 2, null, ids).wetrakrUrl).toBe('https://wetrakr.com/shows/483/seasons/2')
+    expect(episodeExternalLinks(1399, 2, 3, null, ids).wetrakrUrl)
+      .toBe('https://wetrakr.com/shows/483/seasons/2/episodes/3')
+    expect(movieExternalLinks(550, {}).wetrakrUrl).toBeNull()
+  })
+
   it('builds person links with imdb name url', () => {
     const links = personExternalLinks(123, { imdb_id: 'nm1234567' })
     expect(links.tmdbUrl).toBe('https://www.themoviedb.org/person/123')

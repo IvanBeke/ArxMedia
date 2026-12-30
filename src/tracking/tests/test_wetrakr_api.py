@@ -119,6 +119,21 @@ class TestParseStatuses:
         assert (parsed.records, _codes(parsed)) == ((), [code])
 
 
+def test_collects_wetrakr_ids_of_movies_and_shows():
+    parsed = _parse(
+        TRACKING,
+        RATINGS,
+        plays=[
+            _row(10, target='movies', id=100, watched_at=WHEN),
+            _row(30, target='episodes', id=300, show_id=500, show_ids={'tmdb': 5}, season_number=1, number=2),
+        ],
+        statuses=[_row(6, type='show', list='watching', id=600)],
+        ratings=[_row(11, type='movie', id=110, rating=7, rated_at=WHEN)],
+    )
+
+    assert parsed.wetrakr_ids == {'movie': {10: 100, 11: 110}, 'tv': {5: 500, 6: 600}}
+
+
 class TestParseRatingsAndLists:
     def test_scores_are_rounded_half_up_and_removed_rows_skipped(self):
         parsed = _parse(

@@ -52,6 +52,7 @@
           :tmdb-url="externalLinks.tmdbUrl"
           :tvmaze-url="externalLinks.tvmazeUrl"
           :imdb-url="externalLinks.imdbUrl"
+          :wetrakr-url="externalLinks.wetrakrUrl"
           class="mb-4"
         />
       </template>
