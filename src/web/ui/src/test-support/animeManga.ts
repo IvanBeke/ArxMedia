@@ -13,7 +13,7 @@ export function anilistMedia(overrides: Partial<AniListMedia> = {}): AniListMedi
 export function animeMangaEntry(overrides: Partial<AnimeMangaEntry> = {}): AnimeMangaEntry {
   return {
     media: anilistMedia(), status: 'current', progress: 12, progress_volumes: 0, score: 8, started_on: '2026-01-02',
-    completed_on: null, source_updated_at: null, updated_at: '2026-01-02T00:00:00Z',
+    completed_on: null, updated_at: '2026-01-02T00:00:00Z',
     ...overrides,
   }
 }

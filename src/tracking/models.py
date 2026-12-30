@@ -394,9 +394,10 @@ class AnimeMangaEntry(models.Model):
     )
     started_on = models.DateField(null=True, blank=True)
     completed_on = models.DateField(null=True, blank=True)
-    source_updated_at = models.DateTimeField(null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    # The source's date, or when the entry was added here; null when the source has none.
+    created_at = models.DateTimeField(null=True, blank=True)
+    # The source's date or that of a change made here; null when the source has none.
+    updated_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['user', 'media'], name='unique_user_anime_manga_entry')]

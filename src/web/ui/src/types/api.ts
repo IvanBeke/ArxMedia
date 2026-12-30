@@ -192,7 +192,7 @@ export interface AniListMedia extends AniListCard {
 }
 export interface AnimeMangaEntry {
   media: AniListMedia; status: AnimeMangaStatus; progress: number; progress_volumes: number; score: number | null
-  started_on: string | null; completed_on: string | null; source_updated_at: string | null; updated_at: string
+  started_on: string | null; completed_on: string | null; updated_at: string | null
 }
 export interface AniListRelation extends AniListCard { relation_type: string }
 export interface AniListPerson { id: number; name: string; image_url: string; url: string; role: string }

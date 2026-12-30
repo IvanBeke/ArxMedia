@@ -70,7 +70,6 @@ def _export(job: DataTransferJob) -> dict[str, str]:
                 'score': entry.score,
                 'started_on': entry.started_on,
                 'completed_on': entry.completed_on,
-                'source_updated_at': entry.source_updated_at,
                 'created_at': entry.created_at,
                 'updated_at': entry.updated_at,
             }

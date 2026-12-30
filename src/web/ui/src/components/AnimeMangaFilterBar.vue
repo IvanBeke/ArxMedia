@@ -66,6 +66,7 @@ const router = useRouter()
 
 const sortOptions: { value: string; label: MessageKey }[] = [
   { value: 'updated', label: 'anime_manga_sort_updated' },
+  { value: 'added', label: 'filter_bar_sort_added_at' },
   { value: 'title', label: 'filter_bar_sort_title' },
   { value: 'progress', label: 'anime_manga_progress' },
   { value: 'score', label: 'anime_manga_score' },

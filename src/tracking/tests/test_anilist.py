@@ -122,12 +122,13 @@ class TestEntryApi:
         sync = mocker.patch.object(anilist, 'sync_media', side_effect=_media)
 
         created = auth_client.put(f'{LIST_URL}5/', {'status': 'planning'}, format='json')
-        AnimeMangaEntry.objects.update(source_updated_at=timezone.now(), score=7)
+        AnimeMangaEntry.objects.update(updated_at=None, score=7)
         changed = auth_client.put(f'{LIST_URL}5/', {'status': 'current', 'score': 1}, format='json')
 
         assert (created.status_code, changed.status_code) == (201, 200)
         entry = AnimeMangaEntry.objects.get(user=user)
-        assert (entry.status, entry.score, entry.source_updated_at) == ('current', 7, None)
+        assert (entry.status, entry.score) == ('current', 7)
+        assert entry.updated_at is not None
         assert sync.call_count == 1
         assert auth_client.delete(f'{LIST_URL}5/').status_code == 204
         assert auth_client.delete(f'{LIST_URL}5/').status_code == 404
@@ -323,24 +324,23 @@ class TestEntryDates:
         assert (entry.created_at.timestamp(), entry.updated_at.timestamp()) == (1_600_000_000, 1_700_000_000)
 
     @pytest.mark.usefixtures('_inline_pipeline')
-    def test_missing_timestamps_fall_back_to_the_entry_dates(self, user):
+    def test_missing_timestamps_stay_empty(self, user):
         entry = self._import(
             user, createdAt=0, updatedAt=0,
             startedAt={'year': 2020, 'month': 1, 'day': 2}, completedAt={'year': 2020, 'month': 3, 'day': 4},
         )
 
-        assert timezone.localdate(entry.created_at) == date(2020, 1, 2)
-        assert timezone.localdate(entry.updated_at) == date(2020, 3, 4)
+        assert (entry.created_at, entry.updated_at) == (None, None)
 
     @pytest.mark.usefixtures('_inline_pipeline')
-    def test_entries_without_any_date_sort_as_the_oldest(self, auth_client, user):
+    def test_entries_without_any_date_stay_undated_and_sort_last(self, auth_client, user):
         undated = _entry(2, updatedAt=0, startedAt=None)
         _import_snapshot(user, _snapshot(anime=[_entry(1, updatedAt=1_600_000_000, startedAt=None), undated]))
 
-        response = auth_client.get(f'{LIST_URL}?sort=updated&direction=desc')
-
-        assert [row['media']['anilist_id'] for row in response.data['results']] == [1, 2]
-        assert AnimeMangaEntry.objects.get(media__anilist_id=2).updated_at.timestamp() == 1_600_000_000 - 86400
+        for direction in ('desc', 'asc'):
+            response = auth_client.get(f'{LIST_URL}?sort=updated&direction={direction}')
+            assert [row['media']['anilist_id'] for row in response.data['results']] == [1, 2]
+        assert AnimeMangaEntry.objects.get(media__anilist_id=2).updated_at is None
 
     @pytest.mark.usefixtures('_inline_pipeline')
     @pytest.mark.parametrize(('mode', 'corrected'), [('update_existing', True), ('new_items', False)])

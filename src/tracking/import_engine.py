@@ -6,7 +6,7 @@ helpers for that flow: grouping, per-item upserts (signal-free), mirror
 deletion and the canonical status reconciliation.
 """
 
-from datetime import date, datetime, time
+from datetime import date
 
 from django.db import transaction
 from django.db.models import F, Q
@@ -139,7 +139,6 @@ def _anime_manga_payload(record: AnimeMangaRecord) -> dict:
         'completed_on': record.completed_on.isoformat() if record.completed_on else None,
         'status_at': record.status_at.isoformat() if record.status_at else None,
         'created_at': record.created_at.isoformat() if record.created_at else None,
-        'updated_at': record.updated_at.isoformat() if record.updated_at else None,
     }
 
 
@@ -150,51 +149,27 @@ def _entry_values(payload: dict) -> dict:
         'score': payload['score'],
         'started_on': date.fromisoformat(payload['started_on']) if payload['started_on'] else None,
         'completed_on': date.fromisoformat(payload['completed_on']) if payload['completed_on'] else None,
-        'source_updated_at': _parse_dt(payload['status_at']),
+        'updated_at': _parse_dt(payload['status_at']),
+        'created_at': _parse_dt(payload['created_at']),
     }
     if payload['progress_volumes'] is not None:
         values['progress_volumes'] = payload['progress_volumes']
     return values
 
 
-def _entry_stamps(payload: dict) -> dict:
-    """The entry's own timestamps, taken from the closest date the source has; unknown ones are left out."""
-    status_at = _parse_dt(payload['status_at'])
-    started, completed = (_start_of_day(payload[key]) for key in ('started_on', 'completed_on'))
-    stamps = {
-        'created_at': _parse_dt(payload['created_at']) or started or completed or status_at,
-        'updated_at': _parse_dt(payload['updated_at']) or status_at or completed or started,
-    }
-    return {field: value for field, value in stamps.items() if value}
-
-
-def _start_of_day(value: str | None) -> datetime | None:
-    return timezone.make_aware(datetime.combine(date.fromisoformat(value), time.min)) if value else None
-
-
 def apply_anime_manga_records(user, media, payloads: list[dict], import_mode: str) -> int:
     """Upsert the user's entry for one anime or manga."""
     if not payloads:
         return 0
-    payload = payloads[-1]  # sorted order: the newest row wins
-    values = _entry_values(payload)
-    stamps = _entry_stamps(payload)
+    values = _entry_values(payloads[-1])  # sorted order: the newest row wins
     entry = AnimeMangaEntry.objects.filter(user=user, media=media).first()
     if entry is None:
-        entry = AnimeMangaEntry.objects.create(user=user, media=media, **values)
-    elif import_mode == DataImportMode.NEW_ITEMS or not _update_entry(entry, values, stamps):
+        AnimeMangaEntry.objects.create(user=user, media=media, **values)
+        return 1
+    if import_mode == DataImportMode.NEW_ITEMS or not _apply_status_update(entry, values):
         return 0
-    # A queryset update, because saving would overwrite the automatic timestamps with the current time.
-    AnimeMangaEntry.objects.filter(pk=entry.pk).update(**stamps)
+    entry.save(update_fields=list(values))
     return 1
-
-
-def _update_entry(entry: AnimeMangaEntry, values: dict, stamps: dict) -> bool:
-    """True when the entry's values or timestamps differ from the source."""
-    if _apply_status_update(entry, values):
-        entry.save(update_fields=[*values, 'updated_at'])
-        return True
-    return any(getattr(entry, field) != value for field, value in stamps.items())
 
 
 def _parse_dt(value):

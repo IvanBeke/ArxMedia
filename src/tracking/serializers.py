@@ -40,7 +40,7 @@ class AnimeMangaEntrySerializer(serializers.ModelSerializer):
         model = AnimeMangaEntry
         fields = [
             'media', 'status', 'progress', 'progress_volumes', 'score', 'started_on', 'completed_on',
-            'source_updated_at', 'updated_at',
+            'updated_at',
         ]
         read_only_fields = fields
 

@@ -7,6 +7,7 @@ from django.db import transaction
 from django.db.models import F, Q, Value
 from django.db.models.functions import Coalesce, Lower, NullIf
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from rest_framework import permissions, status
 from rest_framework.decorators import api_view, permission_classes
@@ -27,7 +28,8 @@ from ._helpers import _parse_multi_param
 
 # Sort key -> (expression, default direction)
 _SORTS: dict[str, tuple[Any, str]] = {
-    'updated': (Coalesce('source_updated_at', 'updated_at'), 'desc'),
+    'updated': (F('updated_at'), 'desc'),
+    'added': (F('created_at'), 'desc'),
     'title': (Lower(Coalesce(NullIf('media__title_romaji', Value('')), 'media__title_english')), 'asc'),
     'progress': (F('progress'), 'desc'),
     'score': (F('score'), 'desc'),
@@ -108,11 +110,13 @@ def anime_manga_entry(request, anilist_id):
     media = _catalog_media(anilist_id)
     if media.is_adult and not show_adult():
         raise NotFound()
-    # The source timestamp no longer describes an entry changed here.
+    now = timezone.now()
+    defaults = {'status': serializer.validated_data['status'], 'updated_at': now}
     entry, created = AnimeMangaEntry.objects.update_or_create(
         user=user,
         media=media,
-        defaults={'status': serializer.validated_data['status'], 'source_updated_at': None},
+        defaults=defaults,
+        create_defaults={**defaults, 'created_at': now},
     )
     return Response(
         AnimeMangaEntrySerializer(entry).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK
