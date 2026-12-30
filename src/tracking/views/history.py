@@ -97,7 +97,7 @@ class WatchEntryListCreateView(generics.ListCreateAPIView):
         return Response(data)
 
     def create(self, request, *args, **kwargs):
-        # A movie or episode is watched at most once; re-posting it returns the existing entry.
+        # A movie or episode is watched at most once; re-posting it updates the date of the existing entry.
         data = request.data.dict() if hasattr(request.data, 'dict') else dict(request.data)
         data['watched_at'] = resolve_watched_at(data.get('watched_at'), self._release_for(data))
         serializer = self.get_serializer(data=data)
@@ -109,6 +109,8 @@ class WatchEntryListCreateView(generics.ListCreateAPIView):
             existing = self._existing_entry(serializer.validated_data)
             if existing is None:
                 raise
+            existing.watched_at = serializer.validated_data['watched_at']
+            existing.save(update_fields=['watched_at'])
             return Response(self.get_serializer(existing).data, status=status.HTTP_200_OK)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 

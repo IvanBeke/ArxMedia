@@ -461,6 +461,11 @@ class HistoryCreateIdempotencyTests:
             assert second.data['id'] == first.data['id']
             assert WatchEntry.objects.filter(user=user, media_type=payload['media_type'], tmdb_id=payload['tmdb_id']).count() == 1
 
+            third = auth_client.post('/api/tracking/history/', {**payload, 'watched_at': 'unknown'}, format='json')
+
+            assert third.data['id'] == first.data['id']
+            assert WatchEntry.objects.get(id=first.data['id']).watched_at is None
+
 
 class SpecialEpisodeHistoryTests:
     """Season 0 (specials) must resolve titles, shows and posters like any other season."""
