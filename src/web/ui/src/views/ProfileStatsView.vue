@@ -12,27 +12,28 @@
 
     <div v-else class="space-y-6">
       <div v-if="cardsLoading" class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div v-for="n in 8" :key="n" class="h-[74px] skeleton rounded-lg"></div>
+        <div v-for="n in 12" :key="n" class="h-[74px] skeleton rounded-lg"></div>
       </div>
-      <LoadError v-else-if="cardsError" :message="t('error_load_stats')" @retry="retryFailed(watchCount, watchTime, library, ratings)" />
+      <LoadError v-else-if="cardsError" :message="t('error_load_stats')" @retry="retryFailed(watchCount, watchTime, library, ratings, animeManga)" />
       <UserStatCards
-        v-else-if="watchCount.data && watchTime.data && library.data && ratings.data"
+        v-else-if="watchCount.data && watchTime.data && library.data && ratings.data && animeManga.data"
         :watch-count="watchCount.data"
         :watch-time="watchTime.data"
         :library="library.data"
         :ratings="ratings.data"
+        :anime-manga="animeManga.data"
       />
 
-      <StatsSection :title="t('stats_statuses')" :loading="library.loading" :error="library.error" @retry="retryFailed(library)">
+      <StatsSection
+        :title="t('stats_statuses')"
+        :loading="library.loading || animeManga.loading"
+        :error="library.error || animeManga.error"
+        @retry="retryFailed(library, animeManga)"
+      >
         <div v-if="hasMediaTypes" class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-10">
-          <div>
-            <p class="text-xs text-muted mb-3">{{ t('filter_bar_media_shows') }}</p>
-            <StatPie v-if="hasShows" :items="showStatusItems" />
-            <p v-else class="text-sm text-muted">{{ t('stats_library_empty') }}</p>
-          </div>
-          <div>
-            <p class="text-xs text-muted mb-3">{{ t('history_filter_movies') }}</p>
-            <StatPie v-if="hasMovies" :items="movieStatusItems" />
+          <div v-for="block in statusBlocks" :key="block.key">
+            <p class="text-xs text-muted mb-3">{{ block.title }}</p>
+            <StatPie v-if="block.hasData" :items="block.items" />
             <p v-else class="text-sm text-muted">{{ t('stats_library_empty') }}</p>
           </div>
         </div>
@@ -47,7 +48,12 @@
           <p v-else class="text-sm text-muted">{{ t('stats_rating_distribution_empty') }}</p>
         </StatsSection>
 
-        <StatsSection :title="t('stats_media_types')" :loading="library.loading" :error="library.error" @retry="retryFailed(library)">
+        <StatsSection
+          :title="t('stats_media_types')"
+          :loading="library.loading || animeManga.loading"
+          :error="library.error || animeManga.error"
+          @retry="retryFailed(library, animeManga)"
+        >
           <StatPie v-if="hasMediaTypes" :items="mediaTypeItems" />
           <p v-else class="text-sm text-muted">{{ t('stats_library_empty') }}</p>
         </StatsSection>
@@ -67,10 +73,6 @@
           <p v-else class="text-sm text-muted">{{ t('stats_watch_activity_empty') }}</p>
         </StatsSection>
       </div>
-
-      <StatsSection :title="t('stats_anime_manga')" :loading="animeManga.loading" :error="animeManga.error" @retry="retryFailed(animeManga)">
-        <AnimeMangaStats v-if="animeManga.data" :stats="animeManga.data" />
-      </StatsSection>
     </div>
   </div>
 </template>
@@ -80,7 +82,6 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { ChevronLeft } from '@lucide/vue'
 import { statsAPI } from '@/api'
-import AnimeMangaStats from '@/components/AnimeMangaStats.vue'
 import LoadError from '@/components/LoadError.vue'
 import StatColumns from '@/components/StatColumns.vue'
 import StatPie from '@/components/StatPie.vue'
@@ -91,6 +92,7 @@ import { usePageTitle } from '@/composables/usePageTitle'
 import { retryFailed, useStatsSection } from '@/composables/useStatsSection'
 import { useI18n } from '@/i18n'
 import {
+  animeMangaStatusSlices,
   habitCharts,
   mediaTypeSlices,
   movieStatusSlices,
@@ -113,19 +115,27 @@ const habits = useStatsSection(() => username.value, statsAPI.getHabits)
 const animeManga = useStatsSection(() => username.value, statsAPI.getAnimeManga)
 
 const locked = computed(() => [ratings, library, watchCount, watchTime, habits, animeManga].some((section) => section.forbidden))
-const cardsLoading = computed(() => watchCount.loading || watchTime.loading || library.loading || ratings.loading)
-const cardsError = computed(() => watchCount.error || watchTime.error || library.error || ratings.error)
+const cardsLoading = computed(() => watchCount.loading || watchTime.loading || library.loading || ratings.loading || animeManga.loading)
+const cardsError = computed(() => watchCount.error || watchTime.error || library.error || ratings.error || animeManga.error)
 
 const localeTag = computed(() => (locale.value === 'es' ? 'es-ES' : 'en-US'))
 
 const hasRatings = computed(() => (ratings.data?.ratings_count ?? 0) > 0)
-const hasShows = computed(() => (library.data?.media_types.tv ?? 0) > 0)
-const hasMovies = computed(() => (library.data?.media_types.movie ?? 0) > 0)
-const hasMediaTypes = computed(() => hasShows.value || hasMovies.value)
+
+const statusBlocks = computed(() => {
+  if (!library.data || !animeManga.data) return []
+  const { show_statuses: shows, movie_statuses: movies, media_types: types } = library.data
+  const { anime, manga } = animeManga.data
+  return [
+    { key: 'tv', title: t('filter_bar_media_shows'), hasData: types.tv > 0, items: showStatusSlices(shows, t) },
+    { key: 'movie', title: t('history_filter_movies'), hasData: types.movie > 0, items: movieStatusSlices(movies, t) },
+    { key: 'anime', title: t('anilist_type_anime'), hasData: anime.total > 0, items: animeMangaStatusSlices(anime, 'anime', t) },
+    { key: 'manga', title: t('anilist_type_manga'), hasData: manga.total > 0, items: animeMangaStatusSlices(manga, 'manga', t) },
+  ]
+})
+const hasMediaTypes = computed(() => statusBlocks.value.some((block) => block.hasData))
 
 const ratingItems = computed(() => (ratings.data ? ratingColumns(ratings.data.rating_distribution) : []))
-const showStatusItems = computed(() => (library.data ? showStatusSlices(library.data.show_statuses, t) : []))
-const movieStatusItems = computed(() => (library.data ? movieStatusSlices(library.data.movie_statuses, t) : []))
-const mediaTypeItems = computed(() => (library.data ? mediaTypeSlices(library.data.media_types, t) : []))
+const mediaTypeItems = computed(() => (library.data && animeManga.data ? mediaTypeSlices(library.data.media_types, animeManga.data, t) : []))
 const habitChartItems = computed(() => habitCharts(habits.data, t, localeTag.value))
 </script>

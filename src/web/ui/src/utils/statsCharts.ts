@@ -1,8 +1,9 @@
 import { MEDIA_COLOR, STATUS_COLOR } from '@/constants/statColors'
+import { ANIME_MANGA_BADGE_STATUSES, ANIME_MANGA_STATUSES, animeMangaStatusLabel } from '@/utils/animeManga'
 import { formatHoursMinutes } from '@/utils/progress'
 import { formatTemporalDate } from '@/utils/temporal'
 import type { useI18n, MessageKey } from '@/i18n'
-import type { HabitsStats, LibraryStats, MonthlyStats, WatchHabits, WatchTimeStats } from '@/types/api'
+import type { AniListMediaType, AnimeMangaStats, AnimeMangaTypeStats, HabitsStats, LibraryStats, MonthlyStats, WatchHabits, WatchTimeStats } from '@/types/api'
 import type { StatColumnItem, StatSliceInput } from '@/types/stats'
 
 type Translate = ReturnType<typeof useI18n>['t']
@@ -39,10 +40,22 @@ export function movieStatusSlices(statuses: LibraryStats['movie_statuses'], t: T
   return statusSlices(statuses, MOVIE_STATUS_ORDER, t)
 }
 
-export function mediaTypeSlices(types: LibraryStats['media_types'], t: Translate): StatSliceInput[] {
+/** Repeating counts as current, which has the same colour. */
+export function animeMangaStatusSlices(stats: AnimeMangaTypeStats, mediaType: AniListMediaType, t: Translate): StatSliceInput[] {
+  return ANIME_MANGA_STATUSES.filter((status) => status !== 'repeating').map((status) => ({
+    key: status,
+    label: animeMangaStatusLabel(status, mediaType, t),
+    value: stats.statuses[status] + (status === 'current' ? stats.statuses.repeating : 0),
+    colorClass: STATUS_COLOR[ANIME_MANGA_BADGE_STATUSES[status]].text,
+  }))
+}
+
+export function mediaTypeSlices(types: LibraryStats['media_types'], { anime, manga }: AnimeMangaStats, t: Translate): StatSliceInput[] {
   return [
     { key: 'movie', label: t('history_filter_movies'), value: types.movie, colorClass: MEDIA_COLOR.movie.text },
     { key: 'tv', label: t('filter_bar_media_shows'), value: types.tv, colorClass: MEDIA_COLOR.tv.text },
+    { key: 'anime', label: t('anilist_type_anime'), value: anime.total, colorClass: MEDIA_COLOR.anime.text },
+    { key: 'manga', label: t('anilist_type_manga'), value: manga.total, colorClass: MEDIA_COLOR.manga.text },
   ]
 }
 

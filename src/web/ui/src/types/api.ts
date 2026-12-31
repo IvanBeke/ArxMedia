@@ -208,10 +208,9 @@ export interface AniListDetail extends AniListMedia {
   characters: AniListCharacter[]; staff: AniListPerson[]; studios: string[]; source: string; native_title: string; popularity: number | null
 }
 export interface AnimeMangaTypeStats {
-  total: number; statuses: Record<AnimeMangaStatus, number>; average_score: number | null
-  score_distribution: { score: number; count: number }[]
+  total: number; statuses: Record<AnimeMangaStatus, number>
 }
 export interface AnimeMangaStats {
-  anime: AnimeMangaTypeStats & { episodes: number; minutes: number }
+  anime: AnimeMangaTypeStats
   manga: AnimeMangaTypeStats & { chapters: number; volumes: number }
 }

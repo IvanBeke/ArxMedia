@@ -9,7 +9,14 @@ import LoadError from '@/components/LoadError.vue'
 import UserStatCards from '@/components/UserStatCards.vue'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { StatSliceInput } from '@/types/stats'
+import { animeMangaStats } from '@/test-support/animeManga'
 import { habitsStats, libraryStats, mockStatsAPI, monthlyStats, ratingStats, watchCountStats, watchTimeStats } from '@/test-support/stats'
+
+function noAnimeManga() {
+  const { anime, manga } = animeMangaStats()
+  const none = (stats: typeof anime) => ({ ...stats, total: 0, statuses: { ...stats.statuses, planning: 0, completed: 0 } })
+  return { anime: none(anime), manga: { ...manga, ...none(manga), chapters: 0, volumes: 0 } }
+}
 
 async function mountView(username = 'bob') {
   const router = createRouter({
@@ -48,7 +55,7 @@ describe('ProfileStatsView', () => {
     expect(wrapper.get('a[href="/profile/bob"]').text()).toContain('Back to profile')
   })
 
-  it('shows all eight cards', async () => {
+  it('shows all twelve cards', async () => {
     const { wrapper } = await mountView()
 
     const grid = wrapper.getComponent(UserStatCards)
@@ -58,8 +65,9 @@ describe('ProfileStatsView', () => {
     expect(titles).toEqual([
       'Movies Watched', 'Shows Watched', 'Episodes Watched', 'Shows Watching',
       'Watch time', 'Ratings', 'Watchlist', 'Avg. Rating',
+      'Anime Completed', 'Manga Completed', 'Chapters Read', 'Volumes Read',
     ])
-    expect(cards).toEqual(['12', '3', '40', '2', '2h 30m', '4', '3', '8'])
+    expect(cards).toEqual(['12', '3', '40', '2', '2h 30m', '4', '3', '8', '2', '1', '120', '14'])
   })
 
   it('shows an em dash when there is no average rating', async () => {
@@ -67,7 +75,7 @@ describe('ProfileStatsView', () => {
 
     const { wrapper } = await mountView()
 
-    expect(wrapper.findAll('.card p.text-2xl').at(-1)?.text()).toBe('–')
+    expect(wrapper.findAll('.card p.text-2xl').at(7)?.text()).toBe('–')
   })
 
   it('renders the rating distribution, library pie, status breakdown and watch time split', async () => {
@@ -80,8 +88,8 @@ describe('ProfileStatsView', () => {
 
     expect(text).toContain('Library by type')
     const pie = wrapper.findAllComponents(StatPie).at(-1)!
-    expect((pie.props() as { items: StatSliceInput[] }).items.map((item) => [item.label, item.value])).toEqual([['Movies', 13], ['Shows', 6]])
-    expect(pie.text()).toContain('68%')
+    expect((pie.props() as { items: StatSliceInput[] }).items.map((item) => [item.label, item.value])).toEqual([['Movies', 13], ['Shows', 6], ['Anime', 2], ['Manga', 3]])
+    expect(pie.text()).toContain('54%')
 
     expect(text).toContain('Status breakdown')
     const statuses = sections[0]!
@@ -90,6 +98,8 @@ describe('ProfileStatsView', () => {
     expect(statuses.findAllComponents(StatPie).map((pie: VueWrapper) => (pie.props() as { items: StatSliceInput[] }).items.map((item) => [item.key, item.value]))).toEqual([
       [['watching', 2], ['watched', 3], ['plan_to_watch', 1], ['dropped', 0]],
       [['watched', 10], ['plan_to_watch', 2], ['dropped', 1]],
+      [['planning', 0], ['current', 0], ['completed', 2], ['paused', 0], ['dropped', 0]],
+      [['planning', 2], ['current', 0], ['completed', 1], ['paused', 0], ['dropped', 0]],
     ])
 
     expect(text).toContain('Watch time breakdown')
@@ -106,7 +116,7 @@ describe('ProfileStatsView', () => {
     const { wrapper } = await mountView()
     const statuses = wrapper.findAll('section')[0]!
 
-    expect(statuses.findAllComponents(StatPie)).toHaveLength(1)
+    expect(statuses.findAllComponents(StatPie)).toHaveLength(3)
     expect(statuses.text()).toContain('Nothing tracked yet.')
   })
 
@@ -116,17 +126,7 @@ describe('ProfileStatsView', () => {
     expect(wrapper.findAll('section').map((section) => section.get('h2').text())).toEqual([
       'Status breakdown', 'Watch time breakdown', 'Rating distribution', 'Library by type',
       'Watched movies by day', 'Watched episodes by day', 'Watched movies by time', 'Watched episodes by time',
-      'Anime & Manga',
     ])
-  })
-
-  it('shows anime and manga totals and the score distribution', async () => {
-    const { wrapper } = await mountView()
-
-    const anime = wrapper.get('[data-testid="stats-anime"]')
-    expect(anime.findAll('dd').map((value) => value.text())).toEqual(['0', '0', '2', '0', '0', '0', '36', '2h 30m', '8'])
-    expect(anime.findAll('li')).toHaveLength(10)
-    expect(wrapper.get('[data-testid="stats-manga"]').text()).toContain('Nothing tracked yet.')
   })
 
   it('renders the watched-by-day and watched-by-time charts for movies and episodes', async () => {
@@ -176,6 +176,7 @@ describe('ProfileStatsView', () => {
       media_types: { movie: 0, tv: 0 },
       watchlist_count: 0,
     }))
+    api.animeManga.mockResolvedValue(noAnimeManga())
     api.habits.mockResolvedValue(habitsStats({
       movie: { weekdays: none(7), hours: none(24) },
       episode: { weekdays: none(7), hours: none(24) },
@@ -209,7 +210,7 @@ describe('ProfileStatsView', () => {
 
     expect(ratingSection.get('[role="alert"]').text()).toContain('Could not load stats.')
     expect(wrapper.getComponent(LoadError).text()).toContain('Could not load stats.')
-    expect(wrapper.findAll('section')[0]!.findAllComponents(StatPie)).toHaveLength(2)
+    expect(wrapper.findAll('section')[0]!.findAllComponents(StatPie)).toHaveLength(4)
     expect(api.habits).toHaveBeenCalledTimes(1)
 
     await ratingSection.get('[role="alert"] button').trigger('click')
@@ -218,7 +219,7 @@ describe('ProfileStatsView', () => {
     expect(api.ratings).toHaveBeenCalledTimes(2)
     expect(api.watchCount).toHaveBeenCalledTimes(1)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    expect(wrapper.getComponent(UserStatCards).findAll('.card')).toHaveLength(8)
+    expect(wrapper.getComponent(UserStatCards).findAll('.card')).toHaveLength(12)
   })
 
   it('retries only the sections that failed from the cards error', async () => {
@@ -241,7 +242,7 @@ describe('ProfileStatsView', () => {
 
     const { wrapper } = await mountView()
 
-    expect(wrapper.getComponent(UserStatCards).findAll('.card')).toHaveLength(8)
+    expect(wrapper.getComponent(UserStatCards).findAll('.card')).toHaveLength(12)
     expect(wrapper.findAll('section')[1]!.find('.skeleton').exists()).toBe(true)
     expect(wrapper.findAll('section')[1]!.findAllComponents(StatStackedBar).filter((bar: VueWrapper) => !bar.element.closest('.invisible'))).toHaveLength(1)
 

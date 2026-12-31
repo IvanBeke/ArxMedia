@@ -1,7 +1,9 @@
-// Full class names, so Tailwind finds them. Movies and shows (and their episodes) keep one colour everywhere.
+// Full class names, so Tailwind finds them. The same colours as the media card badges.
 export const MEDIA_COLOR = Object.freeze({
   movie: { text: 'text-blue-500', bg: 'bg-blue-500' },
   tv: { text: 'text-brand-500', bg: 'bg-brand-500' },
+  anime: { text: 'text-rose-500', bg: 'bg-rose-500' },
+  manga: { text: 'text-emerald-600', bg: 'bg-emerald-600' },
 } as const)
 
 export const STATUS_COLOR = Object.freeze({

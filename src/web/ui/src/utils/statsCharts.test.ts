@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { messages, type MessageKey } from '@/i18n'
 import {
+  animeMangaStatusSlices,
   habitCharts,
   mediaTypeSlices,
   monthlyColumns,
@@ -9,6 +10,7 @@ import {
   showStatusSlices,
   watchTimeSlices,
 } from '@/utils/statsCharts'
+import { animeMangaStats } from '@/test-support/animeManga'
 import { habitsStats, libraryStats, monthlyStats, watchTimeStats } from '@/test-support/stats'
 
 const t = (key: MessageKey) => messages.en[key]
@@ -31,13 +33,24 @@ describe('statsCharts', () => {
     ])
   })
 
-  it('colours movies and shows consistently', () => {
-    expect(mediaTypeSlices(libraryStats().media_types, t).map((slice) => [slice.label, slice.value, slice.colorClass])).toEqual([
-      ['Movies', 13, 'text-blue-500'], ['Shows', 6, 'text-brand-500'],
+  it('colours each media type consistently', () => {
+    expect(mediaTypeSlices(libraryStats().media_types, animeMangaStats(), t).map((slice) => [slice.label, slice.value, slice.colorClass])).toEqual([
+      ['Movies', 13, 'text-blue-500'], ['Shows', 6, 'text-brand-500'], ['Anime', 2, 'text-rose-500'], ['Manga', 3, 'text-emerald-600'],
     ])
     expect(watchTimeSlices(watchTimeStats(), t).map((slice) => [slice.label, slice.display, slice.colorClass])).toEqual([
       ['Movies', '1h 40m', 'text-blue-500'], ['Episodes', '50m', 'text-brand-500'],
     ])
+  })
+
+  it('lists anime and manga statuses with their own labels and the badge colours', () => {
+    const { manga } = animeMangaStats()
+    const slices = animeMangaStatusSlices({ ...manga, statuses: { ...manga.statuses, current: 1, repeating: 2 } }, 'manga', t)
+
+    expect(slices.map((slice) => [slice.key, slice.value, slice.colorClass])).toEqual([
+      ['planning', 2, 'text-indigo-600'], ['current', 3, 'text-brand-500'], ['completed', 1, 'text-emerald-600'],
+      ['paused', 0, 'text-amber-600'], ['dropped', 0, 'text-rose-600'],
+    ])
+    expect(slices[1]!.label).toBe(messages.en.manga_status_current)
   })
 
   it('numbers the rating columns from 1', () => {

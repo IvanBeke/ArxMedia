@@ -10,7 +10,7 @@
       </div>
       <div class="h-20 skeleton rounded-lg mb-6"></div>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        <div v-for="n in 4" :key="n" class="h-[74px] skeleton rounded-lg"></div>
+        <div v-for="n in 8" :key="n" class="h-[74px] skeleton rounded-lg"></div>
       </div>
     </div>
 
@@ -65,11 +65,11 @@
           <span>{{ t('stats_title') }}</span>
           <ChevronRight class="w-4 h-4" aria-hidden="true" />
         </RouterLink>
-        <div v-if="watchCount.loading || watchTime.loading || ratings.loading" class="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div v-for="n in 4" :key="n" class="h-[74px] skeleton rounded-lg"></div>
+        <div v-if="watchCount.loading || watchTime.loading || ratings.loading || animeManga.loading" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div v-for="n in 8" :key="n" class="h-[74px] skeleton rounded-lg"></div>
         </div>
-        <LoadError v-else-if="watchCount.error || watchTime.error || ratings.error" :message="t('error_load_stats')" @retry="retryFailed(watchCount, watchTime, ratings)" />
-        <UserStatCards v-else-if="watchCount.data && watchTime.data && ratings.data" :watch-count="watchCount.data" :watch-time="watchTime.data" :ratings="ratings.data" />
+        <LoadError v-else-if="watchCount.error || watchTime.error || ratings.error || animeManga.error" :message="t('error_load_stats')" @retry="retryFailed(watchCount, watchTime, ratings, animeManga)" />
+        <UserStatCards v-else-if="watchCount.data && watchTime.data && ratings.data && animeManga.data" :watch-count="watchCount.data" :watch-time="watchTime.data" :ratings="ratings.data" :anime-manga="animeManga.data" />
       </div>
 
       <div class="border-b border-surface-200">
@@ -158,6 +158,7 @@ const statsUsername = () => profile.value?.username ?? ''
 const watchCount = useStatsSection(statsUsername, statsAPI.getWatchCount, { enabled: () => canViewContent.value })
 const watchTime = useStatsSection(statsUsername, statsAPI.getWatchTime, { enabled: () => canViewContent.value })
 const ratings = useStatsSection(statsUsername, statsAPI.getRatings, { enabled: () => canViewContent.value })
+const animeManga = useStatsSection(statsUsername, statsAPI.getAnimeManga, { enabled: () => canViewContent.value })
 const visibilityLabel = computed(() => {
   const visibility = profile.value?.account_visibility
   if (visibility === 'private') return t('profile_visibility_private')

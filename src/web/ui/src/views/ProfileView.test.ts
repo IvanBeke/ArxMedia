@@ -60,7 +60,10 @@ describe('ProfileView translations', () => {
     const wrapper = await mountView()
     const labels = wrapper.findAll('.card p.text-xs').map((label) => label.text())
 
-    expect(labels).toEqual(['Movies Watched', 'Episodes Watched', 'Watch time', 'Avg. Rating'])
+    expect(labels).toEqual([
+      'Movies Watched', 'Episodes Watched', 'Watch time', 'Avg. Rating',
+      'Anime Completed', 'Manga Completed', 'Chapters Read', 'Volumes Read',
+    ])
     expect(wrapper.text()).toContain('2h 30m')
     expect(wrapper.find('button.btn-primary').text()).toBe('Follow')
 
@@ -80,7 +83,10 @@ describe('ProfileView translations', () => {
     const wrapper = await mountView()
     const labels = wrapper.findAll('.card p.text-xs').map((label) => label.text())
 
-    expect(labels).toEqual(['Películas vistas', 'Episodios vistos', 'Tiempo visto', 'Nota media'])
+    expect(labels).toEqual([
+      'Películas vistas', 'Episodios vistos', 'Tiempo visto', 'Nota media',
+      'Anime completados', 'Mangas completados', 'Capítulos leídos', 'Volúmenes leídos',
+    ])
     expect(wrapper.find('button.btn-primary').text()).toBe('Seguir')
 
     await openListsTab(wrapper)
@@ -96,6 +102,7 @@ describe('ProfileView translations', () => {
     expect(api.watchCount).toHaveBeenCalledWith('bob')
     expect(api.watchTime).toHaveBeenCalledWith('bob')
     expect(api.ratings).toHaveBeenCalledWith('bob')
+    expect(api.animeManga).toHaveBeenCalledWith('bob')
   })
 
   it('only requests the stats the summary shows', async () => {
@@ -128,6 +135,7 @@ describe('ProfileView translations', () => {
     expect(api.watchCount).not.toHaveBeenCalled()
     expect(api.watchTime).not.toHaveBeenCalled()
     expect(api.ratings).not.toHaveBeenCalled()
+    expect(api.animeManga).not.toHaveBeenCalled()
     expect(wrapper.find('a[href="/profile/bob/stats"]').exists()).toBe(false)
   })
 

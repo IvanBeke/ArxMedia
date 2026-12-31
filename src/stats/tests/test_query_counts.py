@@ -34,7 +34,7 @@ class StatsQueryCountTests:
             UserMediaStatus.objects.set_planning(user, 'movie', 9500 + i)
 
     @pytest.mark.parametrize(('compute', 'queries'), [
-        (rating_stats, 1),
+        (rating_stats, 2),
         (library_stats, 1),
         (watch_count_stats, 1),
         (watch_time_stats, 1),

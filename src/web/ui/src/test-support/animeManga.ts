@@ -33,9 +33,8 @@ export function anilistDetail(overrides: Partial<AniListDetail> = {}): AniListDe
 
 export function animeMangaStats(): AnimeMangaStats {
   const statuses = { planning: 0, current: 0, completed: 0, paused: 0, dropped: 0, repeating: 0 }
-  const score_distribution = Array.from({ length: 10 }, (_, index) => ({ score: index + 1, count: index === 7 ? 2 : 0 }))
   return {
-    anime: { total: 2, statuses: { ...statuses, completed: 2 }, average_score: 8, score_distribution, episodes: 36, minutes: 150 },
-    manga: { total: 0, statuses, average_score: null, score_distribution: [], chapters: 0, volumes: 0 },
+    anime: { total: 2, statuses: { ...statuses, completed: 2 } },
+    manga: { total: 3, statuses: { ...statuses, completed: 1, planning: 2 }, chapters: 120, volumes: 14 },
   }
 }

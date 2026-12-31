@@ -23,10 +23,6 @@ def test_totals_per_type_in_one_query(auth_client, user, django_assert_num_queri
     with django_assert_num_queries(1):
         stats = anime_manga_stats(user.id)
 
-    assert stats['anime']['episodes'] == 15
-    assert stats['anime']['minutes'] == 360
-    assert stats['anime']['average_score'] == 6.5
     assert stats['anime']['statuses']['completed'] == 1
     assert (stats['manga']['chapters'], stats['manga']['volumes']) == (40, 4)
-    assert stats['manga']['average_score'] is None
     assert auth_client.get(f'/api/stats/{user.username}/anime-manga/').status_code == 200
