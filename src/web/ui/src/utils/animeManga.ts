@@ -15,10 +15,10 @@ export const ANIME_MANGA_BADGE_STATUSES = {
 
 export const ANIME_MANGA_STATUS_CLASSES: Record<AnimeMangaStatus, string> = {
   current: 'status-watching',
-  planning: 'status-default',
+  planning: 'status-planned',
   completed: 'status-watched',
   dropped: 'status-dropped',
-  paused: 'status-default',
+  paused: 'status-paused',
   repeating: 'status-watching',
 }
 

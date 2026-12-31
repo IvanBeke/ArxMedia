@@ -51,9 +51,8 @@
 
 .status-default { background: var(--bg-surface-200); color: var(--text-secondary); border-color: var(--bg-surface-300); }
 .status-watching { background: color-mix(in srgb, var(--brand-500) 22%, var(--bg-surface-100)); color: var(--text-primary); border-color: color-mix(in srgb, var(--brand-500) 68%, var(--bg-surface-300)); }
-.status-watched {
-  background: color-mix(in srgb, #86efac 18%, var(--bg-surface-100));
-  color: var(--text-secondary);
-  border-color: color-mix(in srgb, #22c55e 40%, var(--bg-surface-300));
-}
-.status-dropped { background: color-mix(in srgb, var(--action-danger) 14%, var(--bg-surface-100)); color: var(--text-secondary); border-color: color-mix(in srgb, var(--action-danger) 45%, var(--bg-surface-300)); }
+/* The hues of the card badges and stats pies. */
+.status-watched { background: color-mix(in srgb, var(--color-emerald-600) 18%, var(--bg-surface-100)); color: var(--text-secondary); border-color: color-mix(in srgb, var(--color-emerald-600) 45%, var(--bg-surface-300)); }
+.status-dropped { background: color-mix(in srgb, var(--color-rose-600) 18%, var(--bg-surface-100)); color: var(--text-secondary); border-color: color-mix(in srgb, var(--color-rose-600) 45%, var(--bg-surface-300)); }
+.status-planned { background: color-mix(in srgb, var(--color-indigo-600) 18%, var(--bg-surface-100)); color: var(--text-secondary); border-color: color-mix(in srgb, var(--color-indigo-600) 45%, var(--bg-surface-300)); }
+.status-paused { background: color-mix(in srgb, var(--color-amber-600) 18%, var(--bg-surface-100)); color: var(--text-secondary); border-color: color-mix(in srgb, var(--color-amber-600) 45%, var(--bg-surface-300)); }

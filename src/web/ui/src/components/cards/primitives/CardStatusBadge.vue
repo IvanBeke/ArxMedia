@@ -43,10 +43,7 @@ const statusValue = computed(() => {
 
 // Widened so a status the UI does not know about falls back to the neutral colour instead of throwing.
 const statusColors: Record<string, { bg: string } | undefined> = STATUS_COLOR
-const statusBadgeClass = computed(() => {
-  if (statusValue.value === 'paused') return 'bg-amber-600'
-  return statusColors[statusValue.value]?.bg ?? 'bg-surface-300'
-})
+const statusBadgeClass = computed(() => statusColors[statusValue.value]?.bg ?? 'bg-surface-300')
 
 const statusLabel = computed(() => {
   if (props.label) return props.label

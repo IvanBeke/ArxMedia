@@ -14,6 +14,7 @@ const STATUS_LABEL_KEY = {
   watched: 'watch_action_watched',
   plan_to_watch: 'status_plan_to_watch',
   dropped: 'watch_action_dropped',
+  paused: 'anime_manga_status_paused',
 } as const satisfies Record<StatusKey, MessageKey>
 const SHOW_STATUS_ORDER = ['watching', 'watched', 'plan_to_watch', 'dropped'] as const
 const MOVIE_STATUS_ORDER = ['watched', 'plan_to_watch', 'dropped'] as const

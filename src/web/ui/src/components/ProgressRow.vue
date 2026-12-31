@@ -287,6 +287,7 @@ function statusClass(value: WatchEntryStatus) {
   if (value === 'watching') return 'status-watching'
   if (value === 'watched') return 'status-watched'
   if (value === 'dropped') return 'status-dropped'
+  if (value === 'plan_to_watch') return 'status-planned'
   return 'status-default'
 }
 

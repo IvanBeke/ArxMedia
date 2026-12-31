@@ -196,6 +196,7 @@ function runtimeText(item: MovieRowItem) {
 function statusClass(value: WatchEntryStatus | undefined) {
   if (value === 'watched') return 'status-watched'
   if (value === 'dropped') return 'status-dropped'
+  if (value === 'plan_to_watch') return 'status-planned'
   return 'status-default'
 }
 
