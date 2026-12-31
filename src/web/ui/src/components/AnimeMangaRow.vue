@@ -12,7 +12,6 @@
             <p v-if="media.subtitle" class="truncate text-xs text-muted" :title="media.subtitle">{{ media.subtitle }}</p>
           </div>
           <AnimeMangaStatusMenu
-            v-if="editable"
             compact
             :anilist-id="media.anilist_id"
             :media-type="media.media_type"
@@ -50,7 +49,7 @@ import { ANIME_MANGA_STATUS_CLASSES, anilistFormatLabel, anilistLink, animeManga
 import { formatIsoAsDDMMYYYY } from '@/utils/temporal'
 import type { AnimeMangaEntry } from '@/types/api'
 
-const props = withDefaults(defineProps<{ entry: AnimeMangaEntry; editable?: boolean }>(), { editable: false })
+const props = defineProps<{ entry: AnimeMangaEntry }>()
 const emit = defineEmits<{ changed: []; error: [message: string] }>()
 
 const { t } = useI18n()

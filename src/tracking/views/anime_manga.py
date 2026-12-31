@@ -2,21 +2,18 @@
 
 from typing import Any
 
-from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import F, Q, Value
 from django.db.models.functions import Coalesce, Lower, NullIf
-from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from rest_framework import permissions, status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
 from accounts.authentication import authenticated_user
-from accounts.privacy import can_view_account_content, get_viewer_relationship
 from media.anilist import AniListError, anilist, show_adult
 from media.anilist_views import AniListUnavailable
 from media.models import AniListMedia, AniListMediaType
@@ -39,17 +36,6 @@ _SORTS: dict[str, tuple[Any, str]] = {
 }
 
 
-def _list_owner(request):
-    username = request.query_params.get('username')
-    viewer = authenticated_user(request)
-    if not username:
-        return viewer
-    target = get_object_or_404(get_user_model(), username=username)
-    if not can_view_account_content(target.account_visibility, get_viewer_relationship(viewer, target)):
-        raise PermissionDenied(_('You do not have permission to view this list.'))
-    return target
-
-
 def _validated_choices(values: list[str], allowed: list[str], field: str) -> list[str]:
     if any(value not in allowed for value in values):
         raise ValidationError({field: _('Must be one of: %(options)s.') % {'options': ', '.join(allowed)}})
@@ -68,7 +54,7 @@ def _ordering(params):
 @permission_classes([permissions.IsAuthenticated])
 def anime_manga_list(request):
     params = request.query_params
-    entries = AnimeMangaEntry.objects.filter(user=_list_owner(request)).select_related('media')
+    entries = AnimeMangaEntry.objects.filter(user=authenticated_user(request)).select_related('media')
     if not show_adult():
         entries = entries.exclude(media__is_adult=True)
     if media_type := params.get('media_type'):

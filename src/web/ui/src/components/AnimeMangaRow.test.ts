@@ -10,9 +10,9 @@ const api = vi.hoisted(() => ({ setAnimeMangaStatus: vi.fn(), removeAnimeManga: 
 
 vi.mock('@/api', () => ({ trackingAPI: api }))
 
-function mountRow(entry: AnimeMangaEntry, editable: boolean) {
+function mountRow(entry: AnimeMangaEntry) {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
-  return mount(AnimeMangaRow, { props: { entry, editable }, global: { plugins: [router] } })
+  return mount(AnimeMangaRow, { props: { entry }, global: { plugins: [router] } })
 }
 
 const button = (wrapper: ReturnType<typeof mountRow>, text: string) => wrapper.findAll('button').find((item) => item.text().startsWith(text))!
@@ -23,8 +23,8 @@ describe('AnimeMangaRow', () => {
     api.removeAnimeManga.mockReset().mockResolvedValue(undefined)
   })
 
-  it('shows titles, status, progress, score, format and the detail link without a menu when read-only', () => {
-    const wrapper = mountRow(animeMangaEntry(), false)
+  it('shows titles, status, progress, score, format and the detail link', () => {
+    const wrapper = mountRow(animeMangaEntry())
 
     expect(wrapper.text()).toContain('Cowboy Bebop')
     expect(wrapper.text()).toContain('Space Cowboy')
@@ -32,12 +32,11 @@ describe('AnimeMangaRow', () => {
     expect(wrapper.text()).toContain('12/24')
     expect(wrapper.text()).toContain('TV · 2024')
     expect(wrapper.find('a[href="/anime/1"]').exists()).toBe(true)
-    expect(wrapper.find('details').exists()).toBe(false)
   })
 
   it('shows the start and completion dates the entry has', () => {
-    const both = mountRow(animeMangaEntry({ started_on: '2026-01-02', completed_on: '2026-03-04' }), false)
-    const none = mountRow(animeMangaEntry({ started_on: null, completed_on: null }), false)
+    const both = mountRow(animeMangaEntry({ started_on: '2026-01-02', completed_on: '2026-03-04' }))
+    const none = mountRow(animeMangaEntry({ started_on: null, completed_on: null }))
 
     expect(both.get('[data-testid="dates"]').text()).toBe('· Started 02/01/2026 · Completed 04/03/2026')
     expect(none.find('[data-testid="dates"]').exists()).toBe(false)
@@ -45,7 +44,7 @@ describe('AnimeMangaRow', () => {
 
   it('shows manga volumes and reading statuses', () => {
     const media = anilistMedia({ media_type: 'manga', format: '', chapters: null, volumes: 10 })
-    const wrapper = mountRow(animeMangaEntry({ media, progress_volumes: 3 }), false)
+    const wrapper = mountRow(animeMangaEntry({ media, progress_volumes: 3 }))
 
     expect(wrapper.text()).toContain('12/?')
     expect(wrapper.text()).toContain('vol 3/10')
@@ -54,7 +53,7 @@ describe('AnimeMangaRow', () => {
   })
 
   it('changes the status from the menu', async () => {
-    const wrapper = mountRow(animeMangaEntry(), true)
+    const wrapper = mountRow(animeMangaEntry())
 
     await button(wrapper, 'Paused').trigger('click')
     await flushPromises()
@@ -64,7 +63,7 @@ describe('AnimeMangaRow', () => {
   })
 
   it('removes only after confirmation', async () => {
-    const wrapper = mountRow(animeMangaEntry(), true)
+    const wrapper = mountRow(animeMangaEntry())
 
     await button(wrapper, 'Remove').trigger('click')
     expect(api.removeAnimeManga).not.toHaveBeenCalled()
@@ -78,7 +77,7 @@ describe('AnimeMangaRow', () => {
 
   it('reports a failed change', async () => {
     api.setAnimeMangaStatus.mockRejectedValue({ status: 500 })
-    const wrapper = mountRow(animeMangaEntry(), true)
+    const wrapper = mountRow(animeMangaEntry())
 
     await button(wrapper, 'Paused').trigger('click')
     await flushPromises()

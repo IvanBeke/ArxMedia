@@ -16,7 +16,7 @@
 
     <template v-else-if="rows.length">
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <AnimeMangaRow v-for="entry in rows" :key="entry.media.anilist_id" :entry="entry" editable @changed="load" @error="onRowError" />
+        <AnimeMangaRow v-for="entry in rows" :key="entry.media.anilist_id" :entry="entry" @changed="load" @error="onRowError" />
       </div>
       <PaginationControls
         v-model:page="currentPage"

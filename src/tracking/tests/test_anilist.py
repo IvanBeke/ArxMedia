@@ -154,16 +154,6 @@ class TestEntryApi:
         assert ids('search=title 3') == [3]
         assert auth_client.get(f'{LIST_URL}?status=nope').status_code == 400
 
-    def test_other_users_lists_follow_visibility(self, auth_client, user2):
-        AnimeMangaEntry.objects.create(user=user2, media=_media(1), status='current')
-        user2.account_visibility = 'public'
-        user2.save(update_fields=['account_visibility'])
-        assert auth_client.get(f'{LIST_URL}?username={user2.username}').data['count'] == 1
-
-        user2.account_visibility = 'private'
-        user2.save(update_fields=['account_visibility'])
-        assert auth_client.get(f'{LIST_URL}?username={user2.username}').status_code == 403
-
 
 class TestConnection:
     def test_authorize_callback_and_confirm_once(self, auth_client, user, mocker, django_capture_on_commit_callbacks):

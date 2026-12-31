@@ -616,10 +616,6 @@ msgstr "La importación de AniList no está configurada en este servidor."
 msgid "An AniList import is already running."
 msgstr "Ya hay una importación de AniList en curso."
 
-#: tracking/views/anime_manga.py:47
-msgid "You do not have permission to view this list."
-msgstr "No tienes permiso para ver esta lista."
-
 #: tracking/views/episodes.py:46 tracking/views/episodes.py:94
 msgid "tmdb_id, season_number, and episode_number are required."
 msgstr "tmdb_id, season_number y episode_number son obligatorios."

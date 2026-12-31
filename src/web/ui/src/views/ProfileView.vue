@@ -76,8 +76,6 @@
         <nav class="flex gap-6">
           <button @click="activeTab = 'activity'" class="pb-3 text-sm font-medium" :class="activeTab === 'activity' ? 'tab-active' : 'tab-inactive'">{{ t('profile_tab_activity') }}</button>
           <button @click="activeTab = 'lists'" class="pb-3 text-sm font-medium" :class="activeTab === 'lists' ? 'tab-active' : 'tab-inactive'">{{ t('profile_tab_lists') }}</button>
-          <button @click="activeTab = 'anime'" class="pb-3 text-sm font-medium" :class="activeTab === 'anime' ? 'tab-active' : 'tab-inactive'">{{ t('anilist_type_anime') }}</button>
-          <button @click="activeTab = 'manga'" class="pb-3 text-sm font-medium" :class="activeTab === 'manga' ? 'tab-active' : 'tab-inactive'">{{ t('anilist_type_manga') }}</button>
         </nav>
       </div>
 
@@ -120,14 +118,6 @@
           </div>
           <div v-else class="card p-6 text-sm text-muted">{{ t('profile_empty_lists') }}</div>
         </template>
-
-        <ProfileAnimeMangaTab
-          v-else-if="activeTab === 'anime' || activeTab === 'manga'"
-          :key="`${profile.username}-${activeTab}`"
-          :username="profile.username"
-          :media-type="activeTab"
-        />
-
       </div>
     </template>
   </div>
@@ -140,7 +130,6 @@ import { authAPI, statsAPI } from '@/api'
 import ActivityHeatmap from '@/components/ActivityHeatmap.vue'
 import HistoryMediaCard from '@/components/HistoryMediaCard.vue'
 import LoadError from '@/components/LoadError.vue'
-import ProfileAnimeMangaTab from '@/components/ProfileAnimeMangaTab.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import UserStatCards from '@/components/UserStatCards.vue'
 import { useAuthStore } from '@/stores/auth'
